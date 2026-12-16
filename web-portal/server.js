@@ -244,10 +244,11 @@ function createServer() {
             return fs.createReadStream(exePath).pipe(res);
           }
         }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end(
-          `<!doctype html><html lang="uz"><body style="background:#070a12;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px"><div style="max-width:520px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:28px"><h2>Hali .exe fayl yig'ilmagan</h2><p style="color:#94a3b8;line-height:1.6">Loyiha papkasida <b>BUILD_EXE.bat</b> ga 2 marta bosing (yoki <code>npm run build:exe</code>) — keyin bu havola avtomatik <b>Hyper Launcher .exe</b> ni yuklab beradi.</p><div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px"><a href="/download/zip" style="background:#10b981;color:#052e16;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">📦 ZIP Arxivni Yuklab Olish</a><a href="/" style="background:rgba(255,255,255,0.1);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">← Bosh sahifaga</a></div></div></body></html>`
-        );
+        const externalUrl =
+          process.env.LAUNCHER_DOWNLOAD_URL ||
+          'https://github.com/mbotirov872-png/hyper-launcher/releases/latest/download/Hyper.Launcher.Setup.1.0.0.exe';
+        res.writeHead(302, { Location: externalUrl });
+        return res.end();
       }
 
       if (pathname === '/api/cosmetics/profile' && req.method === 'POST') {
