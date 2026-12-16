@@ -686,7 +686,7 @@ if (require.main === module) {
       console.error('Server xatoligi:', err.message);
     }
   });
-  server.listen(PORT, () => {
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`Hyper Launcher Web & Donate Portal running at http://localhost:${PORT}`);
     if (BOT_TOKEN) {
       console.log(`Telegram Bot polling active (@${BOT_USERNAME})`);
