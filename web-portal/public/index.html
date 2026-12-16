@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hyper Launcher — Rasmiy Web Portal, Galereya, Telegram & Donat</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1322'/%3E%3Crect x='14' y='13' width='9' height='38' rx='2' fill='%2334d399'/%3E%3Crect x='41' y='13' width='9' height='38' rx='2' fill='%2338bdf8'/%3E%3Cpolygon points='21,29 43,26 43,35 21,38' fill='%2367e8f9'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Animated Preloader Splash Screen -->
+    <div id="preloader" class="preloader">
+      <div class="preloader-inner">
+        <div class="loader-ring">
+          <div class="loader-ring-spin"></div>
+          <div class="loader-logo-box">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <defs><linearGradient id="preH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+              <rect x="14" y="13" width="9" height="38" rx="2" fill="url(#preH)" />
+              <rect x="41" y="13" width="9" height="38" rx="2" fill="url(#preH)" />
+              <polygon points="21,29 43,26 43,35 21,38" fill="#67e8f9" />
+            </svg>
+          </div>
+        </div>
+        <div class="loader-brand">HYPER LAUNCHER</div>
+        <div class="loader-sub">Sayt ishga tushmoqda...</div>
+        <div class="loader-bar-track">
+          <div class="loader-bar-fill" id="loaderBarFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 60FPS Animated Particle Canvas & Glow Orbs -->
+    <canvas id="bgCanvas" class="bg-canvas"></canvas>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="#" class="brand">
+          <div class="brand-logo">
+            <svg viewBox="0 0 64 64" width="28" height="28">
+              <defs><linearGradient id="navH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+              <rect x="14" y="13" width="9" height="38" rx="2" fill="url(#navH)" />
+              <rect x="41" y="13" width="9" height="38" rx="2" fill="url(#navH)" />
+              <polygon points="21,29 43,26 43,35 21,38" fill="#67e8f9" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Hyper Launcher <span>PORTAL</span></div>
+            <div class="brand-sub">PvP HUD • Modlar • Telegram Donat</div>
+          </div>
+        </a>
+
+        <nav class="nav-links">
+          <a href="#gallery-section">Galereya</a>
+          <a href="#telegram-section">Telegram</a>
+          <a href="#donate-section">Donat & PRO</a>
+          <a href="#history-section">Tarix</a>
+        </nav>
+
+        <div class="nav-right">
+          <div class="nav-status" id="navStatus">
+            <span class="pill pill-muted">Yuklanmoqda...</span>
+          </div>
+
+          <!-- Articraft-style Profile Dropdown -->
+          <div class="profile-menu-wrap" id="profileMenuWrap">
+            <button type="button" class="profile-trigger" id="profileTriggerBtn">
+              <div class="profile-avatar" id="navAvatar">HY</div>
+              <div class="profile-trigger-text">
+                <strong id="navUsername">HyperPlayer</strong>
+                <span id="navRole">O'yinchi • HY-100001</span>
+              </div>
+              <span class="caret">▾</span>
+            </button>
+
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="pd-header">
+                <div class="profile-avatar lg" id="pdAvatar">HY</div>
+                <div>
+                  <strong id="pdUsername">HyperPlayer</strong>
+                  <div class="pd-sub" id="pdSub">O'yinchi • HY-100001</div>
+                </div>
+              </div>
+              <div class="pd-divider"></div>
+              <button type="button" class="pd-item" id="openCabinetBtn">
+                <span>👤</span> Kabinet
+              </button>
+              <button type="button" class="pd-item" id="openSwitchAccountBtn">
+                <span>⇄</span> Boshqa akkount bilan kirish
+              </button>
+              <div class="pd-divider"></div>
+              <button type="button" class="pd-item danger" id="logoutBtn">
+                <span>🚪</span> Chiqish
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary sm hidden" id="navLoginBtn">
+            Kirish
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Hero Section -->
+      <section class="hero glass reveal">
+        <div class="hero-content">
+          <div class="badge-glow">
+            <span class="pulse-dot"></span>
+            Rasmiy Hyper Launcher v1.0 • Yangi Avlod Minecraft Hub
+          </div>
+          <h1>
+            O'yinni yangi darajaga olib chiqing —
+            <span class="text-gradient">Hyper Launcher</span>
+          </h1>
+          <p class="hero-desc">
+            O'zining <strong>PvP Visual & HUD Mod Menusi</strong>, avtomatik <strong>Fabric + Modlar</strong> o'rnatish,
+            <strong>3D Skin & Kosmetika</strong>, hamkor serverlar va <strong>Telegram orqali tezkor donat</strong> tizimi bir joyda.
+          </p>
+          <div class="hero-actions">
+            <a href="/download/launcher" class="btn btn-primary btn-lg">⬇️ Windows (.EXE) Yuklab Olish</a>
+            <a href="#donate-section" class="btn btn-gold btn-lg">💎 Tezkor Donat Qilish</a>
+            <a href="#gallery-section" class="btn btn-secondary">🖼️ Galereyani Ko'rish</a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric"><strong>4,850+</strong><span>Faol o'yinchilar</span></div>
+            <div class="metric"><strong>100%</strong><span>Avto-Fabric & Modlar</span></div>
+            <div class="metric"><strong>Click / Payme</strong><span>Tezkor to'lov</span></div>
+          </div>
+        </div>
+
+        <!-- Animated Showcase Card -->
+        <div class="hero-showcase glass-soft">
+          <div class="showcase-header">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="showcase-title">Hyper Launcher • Live Preview</span>
+          </div>
+          <div class="showcase-body">
+            <div class="showcase-cube-wrap">
+              <div class="showcase-glow"></div>
+              <svg viewBox="0 0 64 64" width="94" height="94" class="float-anim">
+                <defs><linearGradient id="heroH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+                <rect x="14" y="13" width="9" height="38" rx="2" fill="url(#heroH)" />
+                <rect x="41" y="13" width="9" height="38" rx="2" fill="url(#heroH)" />
+                <polygon points="21,29 43,26 43,35 21,38" fill="#67e8f9" />
+              </svg>
+            </div>
+            <div class="showcase-pills">
+              <span class="chip chip-emerald">⚡ Target & Armor HUD</span>
+              <span class="chip chip-sky">🎮 Multi-Account</span>
+              <span class="chip chip-amber">👑 PRO & Kosmetika</span>
+              <span class="chip chip-rose">✈️ Telegram Sinxron</span>
+            </div>
+            <div class="server-live-box" id="liveServerPreview">
+              <span class="pulse-dot"></span>
+              <span>Hamkor serverlar tekshirilmoqda...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Gallery Section -->
+      <section id="gallery-section" class="section-block reveal">
+        <div class="section-head">
+          <div>
+            <span class="step-tag sky">GALEREYA • VIZUAL KO'RINISH</span>
+            <h2>Hyper Launcher & PvP Client Imkoniyatlari</h2>
+            <p>Kattalashtirib ko'rish uchun istalgan kartani bosing.</p>
+          </div>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid">
+          <!-- Card 1: Launcher Home -->
+          <div class="gallery-card glass" data-gallery="0">
+            <div class="gallery-preview gp-home">
+              <div class="mock-topbar"><span>HY Hyper Launcher</span><span class="mock-badge">PRO AKTIV</span></div>
+              <div class="mock-hero-box">
+                <div>
+                  <div class="mock-title">Salom, HyperPlayer!</div>
+                  <div class="mock-sub">1.20.4 • Fabric • 4.0 GB RAM</div>
+                  <div class="mock-play-btn">▶ O'YINNI BOSHLASH</div>
+                </div>
+                <div class="mock-skin-box">3D SKIN</div>
+              </div>
+            </div>
+            <div class="gallery-info">
+              <h3>1. Zamonaviy Bosh Oyna & 3D Skin</h3>
+              <p>O'zgaruvchan animatsiyali fonlar, tezkor profil va 3D qahramon ko'rinishi.</p>
+            </div>
+          </div>
+
+          <!-- Card 2: PvP HUD Mod Menu -->
+          <div class="gallery-card glass" data-gallery="1">
+            <div class="gallery-preview gp-pvp">
+              <div class="mock-topbar"><span>⚔️ Hyper Client (R-SHIFT)</span><span class="mock-badge rose">PVP HUD</span></div>
+              <div class="mock-toggles">
+                <div class="mock-tg on">Target HUD ●</div>
+                <div class="mock-tg on">Armor HUD ●</div>
+                <div class="mock-tg on">Cooldown HUD ●</div>
+                <div class="mock-tg on">FPS & XYZ ●</div>
+                <div class="mock-tg on">Inventory HUD ●</div>
+                <div class="mock-tg on">Potion HUD ●</div>
+              </div>
+            </div>
+            <div class="gallery-info">
+              <h3>2. PvP Visual & HUD Mod Menu</h3>
+              <p>Right Shift orqali ochiladigan Target HUD, Armor, Inventory, Cooldown va FPS modlari.</p>
+            </div>
+          </div>
+
+          <!-- Card 3: Mod Menu & JAR Diagnostics -->
+          <div class="gallery-card glass" data-gallery="2">
+            <div class="gallery-preview gp-mods">
+              <div class="mock-topbar"><span>📦 Modlar & .JAR Diagnostika</span><span class="mock-badge">AUTO API</span></div>
+              <div class="mock-mod-list">
+                <div class="mock-mod-row"><span>Sodium (FPS+)</span><span class="ok">✓ Tayyor</span></div>
+                <div class="mock-mod-row"><span>Fabric API 1.20.4</span><span class="ok">✓ Avto-o'rnatildi</span></div>
+                <div class="mock-mod-row"><span>Hyper Client Mod</span><span class="ok">✓ Tekshirildi</span></div>
+              </div>
+            </div>
+            <div class="gallery-info">
+              <h3>3. Modrinth Katalogi & .JAR Tekshirish</h3>
+              <p>1 bosishda mod yuklash, shaxsiy .jar qo'shish va nosoz modlarni aniqlash.</p>
+            </div>
+          </div>
+
+          <!-- Card 4: Cosmetics & Donate -->
+          <div class="gallery-card glass" data-gallery="3">
+            <div class="gallery-preview gp-cosmetics">
+              <div class="mock-topbar"><span>👑 Kosmetika & Telegram Donat</span><span class="mock-badge gold">1,250 COIN</span></div>
+              <div class="mock-cos-row">
+                <div class="mock-cos-item">🛡️ Plashlar</div>
+                <div class="mock-cos-item">🪽 Qanotlar</div>
+                <div class="mock-cos-item">👑 Toj & Aura</div>
+              </div>
+            </div>
+            <div class="gallery-info">
+              <h3>4. Plashlar, Qanotlar & Donat Tizimi</h3>
+              <p>Saytdan Telegram ulab olingan Coin va PRO status launcherga darhol tushadi.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 1: Hyper ID & 20% Promo Code -->
+      <section id="telegram-section" class="section-block glass reveal">
+        <div class="section-head">
+          <div>
+            <span class="step-tag">1-QADAM • PROFIL VA 20% SKIDKA</span>
+            <h2>Hyper ID Tekshirish &amp; 20% Promokod</h2>
+            <p>O'zingizning Hyper ID ingizni kiriting va <b>HYPER2011</b> promokodi bilan barcha donatlarga <b>20% chegirma</b> oling.</p>
+          </div>
+        </div>
+
+        <div class="connect-grid">
+          <div class="card-dark">
+            <div class="quick-nicks">
+              <span class="muted-sm">Tezkor ID:</span>
+              <button type="button" class="nick-chip" data-uid="HY-100001" data-nick="HyperPlayer">HY-100001 (HyperPlayer)</button>
+              <button type="button" class="nick-chip" data-uid="HY-100002" data-nick="BuilderUZ">HY-100002 (BuilderUZ)</button>
+            </div>
+
+            <label class="field-label" for="hyperIdInput">Hyper Launcher ID (Donat shu ID ga tushadi)</label>
+            <div class="input-row">
+              <input id="hyperIdInput" type="text" placeholder="Masalan: HY-100001" maxlength="16" style="max-width:170px;font-family:monospace;color:#6ee7b7;font-weight:700" />
+              <input id="mcUsernameInput" type="text" placeholder="Minecraft Nik" maxlength="16" />
+              <button id="loadPlayerBtn" class="btn btn-outline">Tekshirish</button>
+            </div>
+
+            <div class="tg-connected" style="margin-top:14px">
+              <div class="tg-avatar" id="tgAvatarLetter">HY</div>
+              <div class="tg-info">
+                <div class="tg-name">
+                  <strong id="linkedMcName">HY-100001 (HyperPlayer)</strong>
+                  <span id="discountStatusBadge" class="pill pill-muted">Chegirma yo'q</span>
+                </div>
+                <div class="tg-meta">
+                  Balans: <strong id="linkedCoins" class="text-amber">0 Coin</strong> •
+                  Status: <strong id="linkedPro">ODDIY</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Promo Box (HYPER2011 = 20% Discount every 10 days) -->
+          <div class="card-dark promo-card">
+            <h3>🎁 Promokod (20% Chegirma)</h3>
+            <p class="muted-sm">Donat qilishdan oldin <b>HYPER2011</b> kodini kiriting — tanlangan donat narxi <b>20%</b> ga kamayadi (har 10 kunda 1 marta).</p>
+            <div class="form-stack">
+              <input id="promoInput" type="text" placeholder="HYPER2011" />
+              <button id="promoBtn" class="btn btn-gold">20% Chegirmani Yoqish</button>
+            </div>
+            <div class="promo-hints">
+              <span>Bosing:</span>
+              <code>HYPER2011</code>
+            </div>
+            <div id="promoActiveStatus" class="muted-sm" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Donate Hub: Articraft-style Launcher Store -->
+      <section id="donate-section" class="section-block reveal">
+        <div class="section-head donate-head-flex">
+          <div>
+            <span class="step-tag gold">2-QADAM • LAUNCHER DONAT DO'KONI</span>
+            <h2>Hyper Launcher — PRO, Coin va Kosmetika</h2>
+            <p>Faqat Hyper Launcher uchun maxsus donatlar: to'lovdan so'ng Launcherdagi "Sinxronlash" tugmasini bosing.</p>
+          </div>
+          <div class="donate-tabs" id="donateTabs">
+            <button type="button" class="dtab active" data-tab="all">Barchasi</button>
+            <button type="button" class="dtab" data-tab="pro">👑 PRO Obunalar</button>
+            <button type="button" class="dtab" data-tab="coins">🪙 Coinlar</button>
+            <button type="button" class="dtab" data-tab="cosmetics">✨ Kosmetika</button>
+          </div>
+        </div>
+
+        <!-- Admin Telegram Receipt Banner (@Muzaffar20112011) -->
+        <div class="donate-admin-banner glass-soft">
+          <div class="dab-left">
+            <span class="step-tag sky">✈️ CHEK ORQALI TEZKOR DONAT</span>
+            <h3>To'lov chekini admin Telegramiga yuboring: <a href="https://t.me/Muzaffar20112011" target="_blank" class="tg-admin-link">@Muzaffar20112011</a></h3>
+            <p class="muted-sm">
+              1) Yuqorida <b>Hyper ID</b> (<code id="bannerHyperId">HY-100001</code>) ingizni tekshiring •
+              2) Mahsulot tanlab to'lov qiling •
+              3) Chek rasmi va ID ingizni <b>@Muzaffar20112011</b> lichkasiga tashlang — darhol tushirib beriladi!
+            </p>
+          </div>
+          <div class="dab-actions">
+            <button type="button" id="bannerCopyIdBtn" class="btn btn-outline sm">📋 ID Nusxalash</button>
+            <a id="bannerAdminTgBtn" href="https://t.me/Muzaffar20112011" target="_blank" class="btn btn-telegram">
+              ✈️ @Muzaffar20112011 ga Chek Yuborish
+            </a>
+          </div>
+        </div>
+
+        <div id="donateCoinsWrap">
+          <!-- Custom Coin Calculator -->
+          <div class="custom-donate-box glass">
+            <div class="custom-donate-left">
+              <span class="step-tag">MOSLASHUVCHAN DONAT</span>
+              <h3>Istalgan miqdorda Coin sotib oling</h3>
+              <p class="muted-sm">Slayderni suring — 1,500+ Coin da +15%, 5,000+ Coin da +20% bepul bonus qo'shiladi!</p>
+              <div class="slider-wrap">
+                <input id="customCoinSlider" type="range" min="100" max="20000" step="100" value="1500" />
+                <div class="slider-marks">
+                  <span>100</span><span>5,000</span><span>10,000</span><span>20,000 Coin</span>
+                </div>
+              </div>
+            </div>
+            <div class="custom-donate-right">
+              <div class="calc-row">
+                <span>Tanlangan:</span>
+                <strong id="calcCoinsLabel" class="text-emerald">1,500 Coin</strong>
+              </div>
+              <div class="calc-row">
+                <span>Bonus:</span>
+                <strong id="calcBonusLabel" class="text-amber">+225 Coin</strong>
+              </div>
+              <div class="calc-row total">
+                <span>Narxi:</span>
+                <strong id="calcPriceLabel">37,500 so'm</strong>
+              </div>
+              <button id="customCoinBuyBtn" class="btn btn-gold full-w">
+                💎 Hoziroq Donat Qilish
+              </button>
+            </div>
+          </div>
+
+          <h3 class="sub-heading">🪙 Tayyor Coin Paketlari</h3>
+          <div id="coinsGrid" class="cards-4"></div>
+        </div>
+
+        <div id="donateProWrap">
+          <h3 class="sub-heading">👑 Hyper Launcher PRO Obuna Rejalari</h3>
+          <div id="proGrid" class="cards-3"></div>
+        </div>
+
+        <div id="donateCosmeticsWrap">
+          <h3 class="sub-heading">✨ Eksklyuziv Launcher Kosmetikalari (3D Plash, Qanot, Toj)</h3>
+          <div id="cosmeticsGrid" class="cards-4"></div>
+        </div>
+      </section>
+
+      <!-- Orders History -->
+      <section id="history-section" class="section-block glass reveal">
+        <div class="section-head">
+          <div>
+            <h2>So'nggi Donat va To'lovlar Tarixi</h2>
+            <p>Tanlangan Minecraft profili bo'yicha barcha buyurtmalar va cheklar.</p>
+          </div>
+        </div>
+        <div id="ordersList" class="orders-list">
+          <div class="empty-state">Hozircha buyurtmalar mavjud emas.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div>© 2026 <strong>Hyper Launcher</strong> • Minecraft PvP & Mod Hub</div>
+      <div class="muted-sm">Sayt va Launcher real-vaqtda sinxronlanadi</div>
+    </footer>
+
+    <!-- Payment Checkout Modal (supports inline Telegram connect!) -->
+    <div id="checkoutModal" class="modal-backdrop hidden">
+      <div class="modal glass">
+        <div class="modal-head">
+          <h3>💳 Donat To'lovini Tasdiqlash</h3>
+          <button id="closeModalBtn" class="close-btn">✕</button>
+        </div>
+
+        <div class="modal-summary">
+          <div class="muted-sm">Tanlangan mahsulot:</div>
+          <strong id="modalItemTitle" class="modal-title">—</strong>
+          <div id="modalItemMeta" class="text-amber">—</div>
+        </div>
+
+        <div id="checkoutStepForm">
+          <!-- Promo code inside checkout modal (HYPER2011 -> -20%) -->
+          <div id="modalPromoBox" class="modal-inline-tg">
+            <div class="field-label" style="color:#fbbf24">🎁 Promokod (-20% skidka, har 10 kunda 1 marta):</div>
+            <div class="input-row" style="margin-top:4px">
+              <input id="modalPromoInput" type="text" placeholder="HYPER2011" value="HYPER2011" />
+              <button type="button" id="modalApplyPromoBtn" class="btn btn-gold sm">Qo'llash (-20%)</button>
+            </div>
+            <div id="modalPromoMsg" class="muted-sm" style="margin-top:4px"></div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="field-label">To'lov tizimini tanlang:</div>
+            <div class="payment-methods" id="paymentMethods">
+              <button type="button" class="pm-btn active" data-method="Click">Click</button>
+              <button type="button" class="pm-btn" data-method="Payme">Payme</button>
+              <button type="button" class="pm-btn" data-method="Uzcard / Humo">Uzcard / Humo</button>
+              <button type="button" class="pm-btn" data-method="Telegram Stars">Telegram Stars</button>
+            </div>
+          </div>
+
+          <div class="receipt-hint-box" style="margin-top:12px">
+            To'lov qilgach, <strong>chek rasmi</strong> va <strong>Hyper ID</strong> ingizni admin Telegramiga yuboring:
+            <a href="https://t.me/Muzaffar20112011" target="_blank" class="tg-admin-link">@Muzaffar20112011</a>
+          </div>
+
+          <button id="confirmPayBtn" class="btn btn-gold full-w btn-lg" style="margin-top:12px">✓ Buyurtma Yaratish va Chek Yuborish</button>
+        </div>
+
+        <div id="checkoutStepReceipt" class="hidden">
+          <div class="receipt-box">
+            <div class="receipt-row"><span>Buyurtma raqami:</span><strong id="recOrderId" class="text-emerald">ORD-000000</strong></div>
+            <div class="receipt-row"><span>O'yinchi ID:</span><strong id="recHyperId" class="text-emerald">HY-100001</strong></div>
+            <div class="receipt-row"><span>Mahsulot:</span><strong id="recTitle">—</strong></div>
+            <div class="receipt-row"><span>Admin Telegram:</span><strong style="color:#38bdf8">@Muzaffar20112011</strong></div>
+          </div>
+          <p class="muted-sm" style="margin:10px 0;line-height:1.5">
+            To'lov chek rasmini <strong>@Muzaffar20112011</strong> lichkasiga yuboring. Admin ID bo'yicha darhol tasdiqlab beradi!
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" id="copyReceiptBtn" class="btn btn-outline" style="flex:1">📋 Matnni Nusxalash</button>
+            <a id="sendReceiptTgBtn" href="https://t.me/Muzaffar20112011" target="_blank" class="btn btn-telegram" style="flex:2;text-align:center">
+              ✈️ @Muzaffar20112011 ga Yuborish
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shaxsiy Kabinet Modal -->
+    <div id="cabinetModal" class="modal-backdrop hidden">
+      <div class="modal glass lightbox-modal">
+        <div class="modal-head">
+          <h3>👤 Shaxsiy Kabinet</h3>
+          <button id="closeCabinetBtn" class="close-btn">✕</button>
+        </div>
+        <div class="cabinet-grid">
+          <div class="cabinet-box">
+            <span class="muted-sm">Shaxsiy Hyper ID</span>
+            <strong id="cabHyperId" class="text-emerald" style="font-family:monospace;font-size:18px">HY-100001</strong>
+            <button type="button" class="btn btn-outline sm" id="cabCopyIdBtn">ID Nusxalash</button>
+          </div>
+          <div class="cabinet-box">
+            <span class="muted-sm">Minecraft Nik & Telegram</span>
+            <strong id="cabMcName">HyperPlayer</strong>
+            <span id="cabTgStatus" class="muted-sm">Telegram ulanmagan</span>
+          </div>
+          <div class="cabinet-box">
+            <span class="muted-sm">Balans</span>
+            <strong id="cabCoins" class="text-amber" style="font-size:20px">0 Coin</strong>
+          </div>
+          <div class="cabinet-box">
+            <span class="muted-sm">PRO Status</span>
+            <strong id="cabPro">ODDIY</strong>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Ochilgan Kosmetikalar:</div>
+          <div id="cabCosmetics" class="showcase-pills" style="justify-content:flex-start"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boshqa Akkount Bilan Kirish Modal -->
+    <div id="switchAccountModal" class="modal-backdrop hidden">
+      <div class="modal glass">
+        <div class="modal-head">
+          <h3>⇄ Boshqa Akkount Bilan Kirish</h3>
+          <button id="closeSwitchBtn" class="close-btn">✕</button>
+        </div>
+        <p class="muted-sm">Launcherdagi Shaxsiy ID (`HY-XXXXXX`) va nikingizni kiriting:</p>
+        <div class="form-stack">
+          <input id="switchHyperIdInput" type="text" placeholder="Hyper ID (masalan: HY-100001)" />
+          <input id="switchMcInput" type="text" placeholder="Minecraft Nik (masalan: HyperPlayer)" />
+          <input id="switchTgInput" type="text" placeholder="Telegram @username (ixtiyoriy)" />
+          <button type="button" class="btn btn-primary full-w" id="confirmSwitchBtn">✓ Akkountga Kirish</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gallery Lightbox Modal -->
+    <div id="lightboxModal" class="modal-backdrop hidden">
+      <div class="modal glass lightbox-modal">
+        <div class="modal-head">
+          <h3 id="lightboxTitle">Galereya</h3>
+          <button id="closeLightboxBtn" class="close-btn">✕</button>
+        </div>
+        <div id="lightboxPreview" class="lightbox-preview"></div>
+        <p id="lightboxDesc" class="muted-sm"></p>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

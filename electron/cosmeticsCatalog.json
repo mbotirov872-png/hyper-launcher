@@ -1,0 +1,570 @@
+{
+  "skins": [
+    {
+      "id": "skin-namemc-clownpierce",
+      "name": "ClownPierce (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/ClownPierce",
+      "namemcUrl": "https://ru.namemc.com/profile/ClownPierce",
+      "model": "classic",
+      "palette": {
+        "style": "mask",
+        "hair": "#3b0764",
+        "skin": "#f3d2bd",
+        "eyes": "#ef4444",
+        "shirt": "#2a121a",
+        "accent": "#e11d48",
+        "pants": "#111116",
+        "shoes": "#09090b"
+      }
+    },
+    {
+      "id": "skin-namemc-wemmbu",
+      "name": "Wemmbu (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Wemmbu",
+      "namemcUrl": "https://ru.namemc.com/profile/Wemmbu",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#4c1d95",
+        "skin": "#ebd1be",
+        "eyes": "#c084fc",
+        "shirt": "#2e1065",
+        "accent": "#a855f7",
+        "pants": "#130b24",
+        "shoes": "#7c3aed"
+      }
+    },
+    {
+      "id": "skin-namemc-marlowww",
+      "name": "Marlowww (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Marlowww",
+      "namemcUrl": "https://ru.namemc.com/profile/Marlowww",
+      "model": "slim",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#18181b",
+        "skin": "#f1d0bb",
+        "eyes": "#a855f7",
+        "shirt": "#1e1b2e",
+        "accent": "#a855f7",
+        "pants": "#0f172a",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-flamefrags",
+      "name": "FlameFrags (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/FlameFrags",
+      "namemcUrl": "https://ru.namemc.com/profile/FlameFrags",
+      "model": "classic",
+      "palette": {
+        "style": "armor",
+        "hair": "#450a0a",
+        "skin": "#e5b085",
+        "eyes": "#fb923c",
+        "shirt": "#431407",
+        "accent": "#f97316",
+        "pants": "#1c1917",
+        "shoes": "#ea580c"
+      }
+    },
+    {
+      "id": "skin-namemc-minemanner",
+      "name": "Minemanner (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Minemanner",
+      "namemcUrl": "https://ru.namemc.com/profile/Minemanner",
+      "model": "classic",
+      "palette": {
+        "style": "headphones",
+        "hair": "#111116",
+        "skin": "#efd1b8",
+        "eyes": "#38bdf8",
+        "shirt": "#141219",
+        "accent": "#22d3ee",
+        "pants": "#0b0a0e",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-sapnap",
+      "name": "Sapnap (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Sapnap",
+      "namemcUrl": "https://ru.namemc.com/profile/Sapnap",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#1c1917",
+        "skin": "#eac096",
+        "eyes": "#f97316",
+        "shirt": "#f8fafc",
+        "accent": "#ef4444",
+        "pants": "#18181b",
+        "shoes": "#09090b"
+      }
+    },
+    {
+      "id": "skin-namemc-badboyhalo",
+      "name": "BadBoyHalo (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/BadBoyHalo",
+      "namemcUrl": "https://ru.namemc.com/profile/BadBoyHalo",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#09090b",
+        "skin": "#09090b",
+        "eyes": "#ffffff",
+        "shirt": "#18181b",
+        "accent": "#dc2626",
+        "pants": "#09090b",
+        "shoes": "#7f1d1d"
+      }
+    },
+    {
+      "id": "skin-namemc-purpled",
+      "name": "Purpled (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Purpled",
+      "namemcUrl": "https://ru.namemc.com/profile/Purpled",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#78350f",
+        "skin": "#f1c27d",
+        "eyes": "#a855f7",
+        "shirt": "#581c87",
+        "accent": "#c084fc",
+        "pants": "#1e1b4b",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-ph1lza",
+      "name": "Ph1LzA (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Ph1LzA",
+      "namemcUrl": "https://ru.namemc.com/profile/Ph1LzA",
+      "model": "classic",
+      "palette": {
+        "style": "samurai",
+        "hair": "#fde047",
+        "skin": "#f4d6be",
+        "eyes": "#10b981",
+        "shirt": "#065f46",
+        "accent": "#fbbf24",
+        "pants": "#0f172a",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-ranboo",
+      "name": "Ranboo (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Ranboo",
+      "namemcUrl": "https://ru.namemc.com/profile/Ranboo",
+      "model": "classic",
+      "palette": {
+        "style": "suit",
+        "hair": "#111116",
+        "skin": "#f8fafc",
+        "eyes": "#10b981",
+        "shirt": "#121318",
+        "accent": "#e11d48",
+        "pants": "#09090b",
+        "shoes": "#050507"
+      }
+    },
+    {
+      "id": "skin-namemc-hannahxxrose",
+      "name": "Hannahxxrose (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Hannahxxrose",
+      "namemcUrl": "https://ru.namemc.com/profile/Hannahxxrose",
+      "model": "slim",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#78350f",
+        "skin": "#f4d6be",
+        "eyes": "#10b981",
+        "shirt": "#7f1d1d",
+        "accent": "#fb7185",
+        "pants": "#1c1917",
+        "shoes": "#292524"
+      }
+    },
+    {
+      "id": "skin-namemc-technoblade",
+      "name": "Technoblade (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Technoblade",
+      "namemcUrl": "https://ru.namemc.com/profile/Technoblade",
+      "model": "classic",
+      "palette": {
+        "style": "armor",
+        "hair": "#f472b6",
+        "skin": "#fbcfe8",
+        "eyes": "#0ea5e9",
+        "shirt": "#991b1b",
+        "accent": "#fbbf24",
+        "pants": "#1c1917",
+        "shoes": "#09090b"
+      }
+    },
+    {
+      "id": "skin-namemc-dream",
+      "name": "Dream (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Dream",
+      "namemcUrl": "https://ru.namemc.com/profile/Dream",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#22c55e",
+        "skin": "#ffffff",
+        "eyes": "#09090b",
+        "shirt": "#22c55e",
+        "accent": "#16a34a",
+        "pants": "#15803d",
+        "shoes": "#052e16"
+      }
+    },
+    {
+      "id": "skin-namemc-tommyinnit",
+      "name": "TommyInnit (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/TommyInnit",
+      "namemcUrl": "https://ru.namemc.com/profile/TommyInnit",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#fde047",
+        "skin": "#f3d2bd",
+        "eyes": "#38bdf8",
+        "shirt": "#dc2626",
+        "accent": "#ffffff",
+        "pants": "#1e293b",
+        "shoes": "#78350f"
+      }
+    },
+    {
+      "id": "skin-namemc-tubbo",
+      "name": "Tubbo (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Tubbo",
+      "namemcUrl": "https://ru.namemc.com/profile/Tubbo",
+      "model": "classic",
+      "palette": {
+        "style": "suit",
+        "hair": "#78350f",
+        "skin": "#f3d2bd",
+        "eyes": "#1e293b",
+        "shirt": "#065f46",
+        "accent": "#facc15",
+        "pants": "#18181b",
+        "shoes": "#09090b"
+      }
+    },
+    {
+      "id": "skin-namemc-grian",
+      "name": "Grian (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Grian",
+      "namemcUrl": "https://ru.namemc.com/profile/Grian",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#b45309",
+        "skin": "#f4d6be",
+        "eyes": "#09090b",
+        "shirt": "#dc2626",
+        "accent": "#f8fafc",
+        "pants": "#334155",
+        "shoes": "#1e293b"
+      }
+    },
+    {
+      "id": "skin-namemc-huahwi",
+      "name": "Huahwi (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Huahwi",
+      "namemcUrl": "https://ru.namemc.com/profile/Huahwi",
+      "model": "classic",
+      "palette": {
+        "style": "headphones",
+        "hair": "#1e293b",
+        "skin": "#f1d0bb",
+        "eyes": "#38bdf8",
+        "shirt": "#0284c7",
+        "accent": "#38bdf8",
+        "pants": "#0f172a",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-stimpy",
+      "name": "StimpyPvP (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Stimpy",
+      "namemcUrl": "https://ru.namemc.com/profile/Stimpy",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#451a03",
+        "skin": "#f1c27d",
+        "eyes": "#ef4444",
+        "shirt": "#18181b",
+        "accent": "#e11d48",
+        "pants": "#09090b",
+        "shoes": "#050507"
+      }
+    },
+    {
+      "id": "skin-namemc-kier",
+      "name": "Kier (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/Kier",
+      "namemcUrl": "https://ru.namemc.com/profile/Kier",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#eab308",
+        "skin": "#f4d6be",
+        "eyes": "#a855f7",
+        "shirt": "#7c3aed",
+        "accent": "#22d3ee",
+        "pants": "#0f172a",
+        "shoes": "#090d16"
+      }
+    },
+    {
+      "id": "skin-namemc-spokeishere",
+      "name": "SpokeIsHere (NameMC)",
+      "remoteUrl": "https://mc-heads.net/skin/SpokeIsHere",
+      "namemcUrl": "https://ru.namemc.com/profile/SpokeIsHere",
+      "model": "classic",
+      "palette": {
+        "style": "hoodie",
+        "hair": "#1e1b4b",
+        "skin": "#e5b085",
+        "eyes": "#38bdf8",
+        "shirt": "#312e81",
+        "accent": "#38bdf8",
+        "pants": "#0f172a",
+        "shoes": "#090d16"
+      }
+    }
+  ],
+  "cosmetics": [
+    {
+      "id": "pet-bee",
+      "slot": "pet",
+      "mobType": "bee",
+      "color": "#fbbf24"
+    },
+    {
+      "id": "pet-fox",
+      "slot": "pet",
+      "mobType": "fox",
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "pet-axolotl",
+      "slot": "pet",
+      "mobType": "axolotl",
+      "color": "#22d3ee"
+    },
+    {
+      "id": "pet-wolf",
+      "slot": "pet",
+      "mobType": "wolf",
+      "color": "#f97316"
+    },
+    {
+      "id": "pet-pig-king",
+      "slot": "pet",
+      "mobType": "pig_king",
+      "color": "#f472b6"
+    },
+    {
+      "id": "pet-creeper",
+      "slot": "pet",
+      "mobType": "creeper",
+      "color": "#22c55e"
+    },
+    {
+      "id": "pet-allay",
+      "slot": "pet",
+      "mobType": "allay",
+      "color": "#38bdf8"
+    },
+    {
+      "id": "pet-slime",
+      "slot": "pet",
+      "mobType": "slime",
+      "color": "#10b981"
+    },
+    {
+      "id": "pet-ghast",
+      "slot": "pet",
+      "mobType": "ghast",
+      "color": "#f8fafc"
+    },
+    {
+      "id": "pet-enderman",
+      "slot": "pet",
+      "mobType": "enderman",
+      "color": "#a855f7"
+    },
+    {
+      "id": "pet-blaze",
+      "slot": "pet",
+      "mobType": "blaze",
+      "color": "#f97316"
+    },
+    {
+      "id": "pet-warden",
+      "slot": "pet",
+      "mobType": "warden",
+      "color": "#14b8a6"
+    },
+    {
+      "id": "pet-phantom",
+      "slot": "pet",
+      "mobType": "phantom",
+      "color": "#6366f1"
+    },
+    {
+      "id": "pet-dragon",
+      "slot": "pet",
+      "mobType": "dragon",
+      "color": "#c084fc"
+    },
+    {
+      "id": "cape-emerald",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#059669",
+        "bottomColor": "#022c22",
+        "borderColor": "#34d399",
+        "emblemColor": "#a7f3d0"
+      }
+    },
+    {
+      "id": "cape-nebula",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#7c3aed",
+        "bottomColor": "#1e1b4b",
+        "borderColor": "#c084fc",
+        "emblemColor": "#f0abfc"
+      }
+    },
+    {
+      "id": "cape-warden",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#0f766e",
+        "bottomColor": "#042f2e",
+        "borderColor": "#2dd4bf",
+        "emblemColor": "#99f6e4"
+      }
+    },
+    {
+      "id": "cape-bloodmoon",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#e11d48",
+        "bottomColor": "#2b0912",
+        "borderColor": "#fb7185",
+        "emblemColor": "#ffe4e6"
+      }
+    },
+    {
+      "id": "cape-inferno",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#dc2626",
+        "bottomColor": "#450a0a",
+        "borderColor": "#fb923c",
+        "emblemColor": "#fde047"
+      }
+    },
+    {
+      "id": "cape-pro-crown",
+      "slot": "cape",
+      "capeConfig": {
+        "topColor": "#f59e0b",
+        "bottomColor": "#78350f",
+        "borderColor": "#fde68a",
+        "emblemColor": "#ffffff"
+      }
+    },
+    {
+      "id": "wings-dragon",
+      "slot": "wings",
+      "wingType": "dragon",
+      "color": "#a855f7"
+    },
+    {
+      "id": "wings-angel",
+      "slot": "wings",
+      "wingType": "angel",
+      "color": "#e0f2fe"
+    },
+    {
+      "id": "wings-demon",
+      "slot": "wings",
+      "wingType": "demon",
+      "color": "#e11d48"
+    },
+    {
+      "id": "wings-cyber",
+      "slot": "wings",
+      "wingType": "cyber",
+      "color": "#06b6d4"
+    },
+    {
+      "id": "hat-crown",
+      "slot": "hat",
+      "hatType": "crown",
+      "color": "#fbbf24"
+    },
+    {
+      "id": "hat-horns",
+      "slot": "hat",
+      "hatType": "horns",
+      "color": "#ef4444"
+    },
+    {
+      "id": "hat-samurai",
+      "slot": "hat",
+      "hatType": "samurai",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "hat-catears",
+      "slot": "hat",
+      "hatType": "catears",
+      "color": "#ec4899"
+    },
+    {
+      "id": "hat-visor",
+      "slot": "hat",
+      "hatType": "visor",
+      "color": "#22d3ee"
+    },
+    {
+      "id": "hat-halo",
+      "slot": "hat",
+      "hatType": "halo",
+      "color": "#38bdf8"
+    },
+    {
+      "id": "aura-emerald",
+      "slot": "aura",
+      "color": "#10b981"
+    },
+    {
+      "id": "aura-crimson",
+      "slot": "aura",
+      "color": "#f43f5e"
+    },
+    {
+      "id": "aura-warden",
+      "slot": "aura",
+      "color": "#14b8a6"
+    },
+    {
+      "id": "aura-royal",
+      "slot": "aura",
+      "color": "#f59e0b"
+    }
+  ]
+}
