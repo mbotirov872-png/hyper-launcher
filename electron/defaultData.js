@@ -1,18 +1,13 @@
 const path = require('path');
 const os = require('os');
 
-function generateHyperId(seed = '') {
-  const num = Math.floor(100000 + Math.random() * 899999);
-  return `HY-${num}`;
-}
-
 function createDefaultState(appDataDir) {
   const totalRamMb = Math.round(os.totalmem() / (1024 * 1024));
   const defaultMaxRam = Math.min(8192, Math.max(2048, Math.floor(totalRamMb * 0.45 / 512) * 512));
 
   return {
     brandName: 'Hyper Launcher',
-    coins: 0,
+    coins: 1250,
     isPro: false,
     proPlan: null, // 'monthly' | 'yearly' | 'lifetime'
     proExpiresAt: null,
@@ -20,7 +15,6 @@ function createDefaultState(appDataDir) {
     accounts: [
       {
         id: 'acc-1',
-        hyperId: 'HY-100001',
         username: 'HyperPlayer',
         type: 'offline',
         skinId: 'skin-steve-cyber',
@@ -29,7 +23,6 @@ function createDefaultState(appDataDir) {
       },
       {
         id: 'acc-2',
-        hyperId: 'HY-100002',
         username: 'BuilderUZ',
         type: 'elyby',
         skinId: 'skin-emerald-knight',
@@ -118,15 +111,14 @@ function createDefaultState(appDataDir) {
         description: 'Hamkorlar bilan yangi modlarni sinash uchun shaxsiy server.'
       }
     ],
-    ownedCosmetics: ['cape-emerald', 'pet-bee', 'aura-none'],
+    ownedCosmetics: ['cape-emerald', 'aura-none'],
     equippedCosmetics: {
-      cape: null,
-      pet: 'pet-bee',
+      cape: 'cape-emerald',
       wings: null,
       hat: null,
       aura: null
     },
-    activeSkinId: 'skin-namemc-clownpierce',
+    activeSkinId: 'skin-steve-cyber',
     customSkins: [],
     wallpaper: {
       type: 'animated', // 'static' | 'animated'
@@ -147,12 +139,11 @@ function createDefaultState(appDataDir) {
       closeOnLaunch: false,
       language: 'uz',
       accentColor: '#10b981',
-      portalUrl: 'http://localhost:4000',
-      autoServerSkin: true
+      portalUrl: 'http://localhost:4000'
     },
     telegram: null,
     redeemedCodes: []
   };
 }
 
-module.exports = { createDefaultState, generateHyperId };
+module.exports = { createDefaultState };

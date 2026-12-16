@@ -3,7 +3,6 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { readDb, writeDb, getOrCreateUser } = require('./db');
-const { applyAdminGive } = require('./adminGive');
 const { verifyTelegramWidgetHash, sendTelegramMessage } = require('./telegramAuth');
 const { startTelegramBotPolling } = require('./telegramBot');
 const { pingMinecraftServer } = require('../electron/serverPinger');
@@ -13,12 +12,9 @@ const FEATURED_SERVERS = [
   { id: 'srv-anarchy', name: 'SilkRoad SMP & Anarchy', host: 'play.cubecraft.net', port: 25565, mode: 'SMP / Klanlar' }
 ];
 
-const PORT = Number(process.env.PORT || process.env.PORTAL_PORT || 4000);
+const PORT = Number(process.env.PORTAL_PORT || 4000);
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || 'HyperDonateBot';
-const ADMIN_TELEGRAM = process.env.ADMIN_TELEGRAM || 'Muzaffar20112011';
-const ADMIN_SECRET = process.env.ADMIN_SECRET || 'HYPER-ADMIN-2026';
-const ALLOW_DEMO_CONFIRM = process.env.DEMO_PAYMENTS === 'true';
 
 const CATALOG = {
   coins: [
@@ -32,9 +28,9 @@ const CATALOG = {
       id: 'monthly',
       name: 'PRO Oylik',
       duration: '30 kun',
-      priceUzs: 35000,
-      priceLabel: "35,000 so'm",
-      usd: '$3.50',
+      priceUzs: 29000,
+      priceLabel: "29,000 so'm",
+      usd: '$2.90',
       bonusCoins: 150,
       perks: ['Barcha PRO plash va qanotlar', 'Animatsiyali fonlar', 'Navbatsiz server kirish']
     },
@@ -42,9 +38,9 @@ const CATALOG = {
       id: 'yearly',
       name: 'PRO Yillik',
       duration: '365 kun',
-      priceUzs: 150000,
-      priceLabel: "150,000 so'm",
-      usd: '$15.00',
+      priceUzs: 199000,
+      priceLabel: "199,000 so'm",
+      usd: '$19.90',
       bonusCoins: 500,
       popular: true,
       perks: ['Oylik rejaning barcha imkoniyati', '+500 Bonus Coin', 'HD Skin & Plash yuklash']
@@ -53,60 +49,19 @@ const CATALOG = {
       id: 'lifetime',
       name: 'PRO Umrbod',
       duration: 'Cheksiz',
-      priceUzs: 200000,
-      priceLabel: "200,000 so'm",
-      usd: '$20.00',
+      priceUzs: 390000,
+      priceLabel: "390,000 so'm",
+      usd: '$39.00',
       bonusCoins: 2500,
       perks: ['Abadiy PRO status', '+2,500 Bonus Coin', 'VIP qo\'llab-quvvatlash']
-    }
-  ],
-  cosmetics: [
-    {
-      id: 'cape-nebula',
-      name: 'Koinot Nebula Plashi',
-      slot: 'Plash',
-      rarity: 'NADIR',
-      priceUzs: 19000,
-      priceLabel: "19,000 so'm",
-      usd: '$1.90',
-      description: 'End yulduzlari bilan bezatilgan 3D plash'
-    },
-    {
-      id: 'cape-inferno',
-      name: 'Olovli Ajdar Plashi',
-      slot: 'Plash',
-      rarity: 'EPIK',
-      priceUzs: 29000,
-      priceLabel: "29,000 so'm",
-      usd: '$2.90',
-      description: 'Nether alangasi uslubidagi epik plash'
-    },
-    {
-      id: 'wings-dragon',
-      name: 'Ender Ajdar Qanotlari',
-      slot: 'Qanot',
-      rarity: 'EPIK',
-      priceUzs: 39000,
-      priceLabel: "39,000 so'm",
-      usd: '$3.90',
-      description: 'Orqa qismda ko\'rinadigan qora-binafsha qanotlar'
-    },
-    {
-      id: 'hat-crown',
-      name: 'Qirollik Toji',
-      slot: 'Toj',
-      rarity: 'NADIR',
-      priceUzs: 25000,
-      priceLabel: "25,000 so'm",
-      usd: '$2.50',
-      description: 'Oltin va zumrad toshli bosh toj'
     }
   ]
 };
 
-const DISCOUNT_COOLDOWN_MS = 10 * 24 * 60 * 60 * 1000;
-const DISCOUNT_PROMOS = {
-  HYPER2011: { code: 'HYPER2011', percent: 20, label: '20% Chegirma (har 10 kunda 1 marta)' }
+const PROMOS = {
+  HYPER2026: { coins: 500, label: '+500 Coin' },
+  UZCRAFT: { coins: 1000, label: '+1,000 Coin' },
+  PRO777: { proPlan: 'monthly', coins: 300, label: 'PRO (1 oy) + 300 Coin' }
 };
 
 const MIME_TYPES = {
@@ -128,44 +83,12 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function isValidPngBuffer(buf) {
-  return (
-    Buffer.isBuffer(buf) &&
-    buf.length > 16 &&
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47
-  );
-}
-
-const COSMETIC_STORE_DIR = path.join(__dirname, 'data', 'cosmetics');
-const cosmeticsLiveMap = new Map();
-
-function sanitizeMcKey(name) {
-  return String(name || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
-}
-
-function loadCosmeticRecord(mcKey) {
-  if (!mcKey) return null;
-  if (cosmeticsLiveMap.has(mcKey)) return cosmeticsLiveMap.get(mcKey);
-  const metaPath = path.join(COSMETIC_STORE_DIR, `${mcKey}.json`);
-  if (!fs.existsSync(metaPath)) return null;
-  try {
-    const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-    cosmeticsLiveMap.set(mcKey, parsed);
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function readBody(req, maxBytes = 1024 * 1024) {
+function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > maxBytes) req.destroy();
+      if (raw.length > 1024 * 1024) req.destroy();
     });
     req.on('end', () => {
       if (!raw) return resolve({});
@@ -202,13 +125,12 @@ function createServer() {
           ok: true,
           service: 'Hyper Launcher Web & Donate Portal',
           telegramBotConfigured: Boolean(BOT_TOKEN),
-          botUsername: BOT_USERNAME,
-          adminTelegram: ADMIN_TELEGRAM
+          botUsername: BOT_USERNAME
         });
       }
 
       if (pathname === '/api/catalog' && req.method === 'GET') {
-        return sendJson(res, 200, { ...CATALOG, adminTelegram: ADMIN_TELEGRAM });
+        return sendJson(res, 200, CATALOG);
       }
 
       if (pathname === '/download/zip' && req.method === 'GET') {
@@ -250,90 +172,6 @@ function createServer() {
         );
       }
 
-      if (pathname === '/api/cosmetics/profile' && req.method === 'POST') {
-        const body = await readBody(req, 2 * 1024 * 1024);
-        const mcUsername = String(body.mcUsername || '').trim();
-        const mcKey = sanitizeMcKey(mcUsername);
-        if (!mcKey) return sendJson(res, 400, { error: 'mcUsername talab qilinadi' });
-
-        fs.mkdirSync(COSMETIC_STORE_DIR, { recursive: true });
-        let hasCustomSkin = false;
-        let hasCape = false;
-
-        if (typeof body.skinBase64 === 'string' && body.skinBase64.length > 0) {
-          const skinBuf = Buffer.from(body.skinBase64, 'base64');
-          if (isValidPngBuffer(skinBuf)) {
-            fs.writeFileSync(path.join(COSMETIC_STORE_DIR, `${mcKey}_skin.png`), skinBuf);
-            hasCustomSkin = true;
-          }
-        }
-
-        const capeFile = path.join(COSMETIC_STORE_DIR, `${mcKey}_cape.png`);
-        if (typeof body.capeBase64 === 'string' && body.capeBase64.length > 0) {
-          const capeBuf = Buffer.from(body.capeBase64, 'base64');
-          if (isValidPngBuffer(capeBuf)) {
-            fs.writeFileSync(capeFile, capeBuf);
-            hasCape = true;
-          }
-        } else if (fs.existsSync(capeFile)) {
-          try { fs.unlinkSync(capeFile); } catch (_) {}
-        }
-
-        const meta = {
-          username: mcUsername,
-          hyperId: String(body.hyperId || ''),
-          model: body.model === 'slim' ? 'slim' : 'classic',
-          skinSourceNick: String(body.skinSourceNick || ''),
-          hat: String(body.hat || ''),
-          hatColor: String(body.hatColor || '#fbbf24'),
-          wings: String(body.wings || ''),
-          wingsColor: String(body.wingsColor || '#a855f7'),
-          pet: String(body.pet || ''),
-          petColor: String(body.petColor || '#fbbf24'),
-          capeId: String(body.capeId || ''),
-          aura: String(body.aura || ''),
-          auraColor: String(body.auraColor || '#10b981'),
-          hasCustomSkin: hasCustomSkin || fs.existsSync(path.join(COSMETIC_STORE_DIR, `${mcKey}_skin.png`)),
-          hasCape,
-          skinHash: String(body.skinHash || ''),
-          capeHash: String(body.capeHash || ''),
-          updatedAt: Date.now()
-        };
-        fs.writeFileSync(path.join(COSMETIC_STORE_DIR, `${mcKey}.json`), JSON.stringify(meta, null, 2), 'utf8');
-        cosmeticsLiveMap.set(mcKey, meta);
-        return sendJson(res, 200, { ok: true, profile: meta });
-      }
-
-      if (pathname === '/api/cosmetics/batch' && req.method === 'POST') {
-        const body = await readBody(req);
-        const list = Array.isArray(body.usernames) ? body.usernames.slice(0, 120) : [];
-        const players = {};
-        for (const rawName of list) {
-          const key = sanitizeMcKey(rawName);
-          if (!key) continue;
-          const rec = loadCosmeticRecord(key);
-          if (rec) players[key] = rec;
-        }
-        return sendJson(res, 200, { ok: true, players });
-      }
-
-      if (pathname.startsWith('/api/cosmetics/texture/') && req.method === 'GET') {
-        const rest = pathname.slice('/api/cosmetics/texture/'.length);
-        const parts = rest.split('/');
-        const key = sanitizeMcKey(decodeURIComponent(parts[0] || ''));
-        const fileKind = parts[1] === 'cape.png' ? 'cape' : parts[1] === 'skin.png' ? 'skin' : null;
-        if (!key || !fileKind) return sendJson(res, 404, { error: 'Not found' });
-        const texPath = path.join(COSMETIC_STORE_DIR, `${key}_${fileKind}.png`);
-        if (!fs.existsSync(texPath)) return sendJson(res, 404, { error: 'Texture not found' });
-        const imgBuf = fs.readFileSync(texPath);
-        res.writeHead(200, {
-          'Content-Type': 'image/png',
-          'Content-Length': imgBuf.length,
-          'Cache-Control': 'no-cache'
-        });
-        return res.end(imgBuf);
-      }
-
       if (pathname === '/api/servers' && req.method === 'GET') {
         const list = await Promise.all(
           FEATURED_SERVERS.map(async (srv) => {
@@ -345,12 +183,12 @@ function createServer() {
       }
 
       if (pathname.startsWith('/api/player/') && pathname.endsWith('/spend') && req.method === 'POST') {
-        const key = decodeURIComponent(pathname.slice('/api/player/'.length, -'/spend'.length));
+        const username = decodeURIComponent(pathname.slice('/api/player/'.length, -'/spend'.length));
         const body = await readBody(req);
         const amount = Math.max(0, Math.floor(Number(body.amount || 0)));
         const reason = String(body.reason || 'Kosmetika xaridi');
         const db = readDb();
-        const user = getOrCreateUser(db, body.hyperId || key, body.mcUsername);
+        const user = getOrCreateUser(db, username);
         if (user.coins < amount) {
           return sendJson(res, 400, { error: 'Balans yetarli emas', coins: user.coins });
         }
@@ -367,26 +205,41 @@ function createServer() {
       }
 
       if (pathname.startsWith('/api/player/') && pathname.endsWith('/sync') && req.method === 'POST') {
-        const key = decodeURIComponent(pathname.slice('/api/player/'.length, -'/sync'.length));
+        const username = decodeURIComponent(pathname.slice('/api/player/'.length, -'/sync'.length));
         const body = await readBody(req);
         const db = readDb();
-        const user = getOrCreateUser(db, body.hyperId || key, body.mcUsername);
+        const user = getOrCreateUser(db, username);
+
+        // Merge any redeemed promo codes from launcher cleanly without double-granting
+        if (Array.isArray(body.redeemedCodes)) {
+          for (const rawCode of body.redeemedCodes) {
+            const code = String(rawCode || '').trim().toUpperCase();
+            if (PROMOS[code] && !user.redeemedCodes.includes(code)) {
+              const reward = PROMOS[code];
+              user.coins += reward.coins || 0;
+              if (reward.proPlan) {
+                user.isPro = true;
+                user.proPlan = reward.proPlan;
+              }
+              user.redeemedCodes.push(code);
+            }
+          }
+        }
         writeDb(db);
         const orders = db.orders
-          .filter((o) => (o.hyperId || o.mcUsername).toLowerCase() === user.hyperId.toLowerCase() || o.mcUsername.toLowerCase() === user.mcUsername.toLowerCase())
+          .filter((o) => o.mcUsername.toLowerCase() === user.mcUsername.toLowerCase())
           .slice(-15)
           .reverse();
         return sendJson(res, 200, { ok: true, user, orders });
       }
 
       if (pathname.startsWith('/api/player/') && req.method === 'GET') {
-        const key = decodeURIComponent(pathname.replace('/api/player/', ''));
-        const mc = parsedUrl.searchParams.get('mc');
+        const username = decodeURIComponent(pathname.replace('/api/player/', ''));
         const db = readDb();
-        const user = getOrCreateUser(db, key, mc);
+        const user = getOrCreateUser(db, username);
         writeDb(db);
         const orders = db.orders
-          .filter((o) => (o.hyperId || '').toLowerCase() === user.hyperId.toLowerCase() || o.mcUsername.toLowerCase() === user.mcUsername.toLowerCase())
+          .filter((o) => o.mcUsername.toLowerCase() === user.mcUsername.toLowerCase())
           .slice(-15)
           .reverse();
         return sendJson(res, 200, { user, orders });
@@ -418,15 +271,15 @@ function createServer() {
 
       if (pathname === '/api/telegram/link-manual' && req.method === 'POST') {
         const body = await readBody(req);
-        const lookup = String(body.hyperId || body.mcUsername || '').trim();
+        const mcUsername = String(body.mcUsername || '').trim();
         const tgUsername = String(body.tgUsername || '').replace(/^@/, '').trim();
         const firstName = String(body.firstName || tgUsername || 'Telegram User').trim();
-        if (!lookup || !tgUsername) {
-          return sendJson(res, 400, { error: 'Hyper ID / Nik va Telegram @username majburiy' });
+        if (!mcUsername || !tgUsername) {
+          return sendJson(res, 400, { error: 'Minecraft nik va Telegram @username majburiy' });
         }
 
         const db = readDb();
-        const user = getOrCreateUser(db, lookup, body.mcUsername);
+        const user = getOrCreateUser(db, mcUsername);
         user.telegram = {
           id: body.tgId || Math.floor(100000000 + Math.random() * 899999999),
           username: tgUsername,
@@ -475,9 +328,15 @@ function createServer() {
 
       if (pathname === '/api/donate/create' && req.method === 'POST') {
         const body = await readBody(req);
-        const { hyperId, mcUsername, kind, itemId, method } = body;
+        const { mcUsername, kind, itemId, method } = body;
         const db = readDb();
-        const user = getOrCreateUser(db, hyperId || mcUsername, mcUsername);
+        const user = getOrCreateUser(db, mcUsername);
+
+        if (!user.telegram) {
+          return sendJson(res, 400, {
+            error: 'Donat qilishdan oldin Telegram akkountingizni ulang!'
+          });
+        }
 
         let orderDetails = null;
         if (kind === 'coins') {
@@ -498,58 +357,18 @@ function createServer() {
             coinsAdded: plan.bonusCoins,
             proPlan: plan.id
           };
-        } else if (kind === 'custom_coins') {
-          const amount = Math.max(100, Math.min(50000, Math.floor(Number(body.coins || 500))));
-          const bonus = amount >= 5000 ? Math.round(amount * 0.2) : amount >= 1500 ? Math.round(amount * 0.15) : 0;
-          const priceUzs = Math.round(amount * 25);
-          orderDetails = {
-            title: `${(amount + bonus).toLocaleString()} Coin (${amount.toLocaleString()} + ${bonus.toLocaleString()} bonus)`,
-            amountUzs,
-            coinsAdded: amount + bonus,
-            proPlan: null
-          };
-        } else if (kind === 'cosmetic') {
-          const cos = CATALOG.cosmetics.find((c) => c.id === itemId);
-          if (!cos) return sendJson(res, 404, { error: 'Kosmetika topilmadi' });
-          orderDetails = {
-            title: `${cos.name} (${cos.slot})`,
-            amountUzs: cos.priceUzs,
-            coinsAdded: 0,
-            proPlan: null,
-            cosmeticId: cos.id
-          };
         } else {
           return sendJson(res, 400, { error: 'Noto\'g\'ri mahsulot turi' });
         }
 
-        const requestedCode = String(body.promoCode || user.discountPromo?.code || '').trim().toUpperCase();
-        let appliedPromo = null;
-        let discountPercent = 0;
-        const originalAmountUzs = orderDetails.amountUzs;
-        if (requestedCode && DISCOUNT_PROMOS[requestedCode]) {
-          const lastUsed = Number(user.lastPromo2011UsedAt || 0);
-          const inCooldown = lastUsed > 0 && (Date.now() - lastUsed) < DISCOUNT_COOLDOWN_MS;
-          if (!inCooldown) {
-            discountPercent = DISCOUNT_PROMOS[requestedCode].percent;
-            orderDetails.amountUzs = Math.round(originalAmountUzs * (1 - discountPercent / 100));
-            appliedPromo = requestedCode;
-            user.lastPromo2011UsedAt = Date.now();
-            user.discountPromo = null;
-          }
-        }
-
         const order = {
           id: 'ORD-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
-          hyperId: user.hyperId,
           mcUsername: user.mcUsername,
-          telegramId: user.telegram?.id || null,
-          telegramUsername: user.telegram?.username || 'Muzaffar20112011_DM',
+          telegramId: user.telegram.id,
+          telegramUsername: user.telegram.username,
           kind,
           itemId,
           ...orderDetails,
-          originalAmountUzs,
-          discountPercent,
-          promoCode: appliedPromo,
           method: method || 'Click',
           status: 'PENDING',
           createdAt: Date.now(),
@@ -558,30 +377,22 @@ function createServer() {
         db.orders.push(order);
         writeDb(db);
 
-        return sendJson(res, 200, { ok: true, order, user });
+        return sendJson(res, 200, { ok: true, order });
       }
 
       if (pathname === '/api/donate/confirm' && req.method === 'POST') {
         const body = await readBody(req);
-        if (!ALLOW_DEMO_CONFIRM && body.adminSecret !== ADMIN_SECRET) {
-          return sendJson(res, 403, {
-            error: "To'lov kutilmoqda! Buyurtma raqamini admin yoki Click/Payme to'lov tizimi tasdiqlashi kerak."
-          });
-        }
         const db = readDb();
         const order = db.orders.find((o) => o.id === body.orderId);
         if (!order) return sendJson(res, 404, { error: 'Buyurtma topilmadi' });
-        if (order.status === 'PAID') return sendJson(res, 200, { ok: true, order, user: getOrCreateUser(db, order.hyperId || order.mcUsername, order.mcUsername) });
+        if (order.status === 'PAID') return sendJson(res, 200, { ok: true, order, user: getOrCreateUser(db, order.mcUsername) });
 
-        const user = getOrCreateUser(db, order.hyperId || order.mcUsername, order.mcUsername);
+        const user = getOrCreateUser(db, order.mcUsername);
         user.coins += order.coinsAdded || 0;
         if (order.proPlan) {
           user.isPro = true;
           user.proPlan = order.proPlan;
           user.proUpdatedAt = Date.now();
-        }
-        if (order.cosmeticId && !user.ownedCosmetics.includes(order.cosmeticId)) {
-          user.ownedCosmetics.push(order.cosmeticId);
         }
         order.status = 'PAID';
         order.paidAt = Date.now();
@@ -603,59 +414,24 @@ function createServer() {
         return sendJson(res, 200, { ok: true, order, user });
       }
 
-      if (pathname === '/api/admin/give' && req.method === 'POST') {
-        const body = await readBody(req);
-        if (body.adminSecret !== ADMIN_SECRET) {
-          return sendJson(res, 403, { error: 'Admin kaliti noto\'g\'ri' });
-        }
-        const result = applyAdminGive({
-          targetId: body.targetId || body.hyperId,
-          rewardText: body.rewardText || body.reward || '',
-          mcUsername: body.mcUsername || null,
-          note: body.note || 'PowerShell give'
-        });
-        if (!result.ok) return sendJson(res, 400, result);
-
-        if (BOT_TOKEN && result.action === 'give' && result.user?.telegram?.id) {
-          await sendTelegramMessage(
-            BOT_TOKEN,
-            result.user.telegram.id,
-            `💎 <b>Admin tomonidan donat tasdiqlandi!</b>\n\n` +
-              `🆔 ID: <code>${result.user.hyperId}</code>\n` +
-              `🎁 Berildi: <b>${result.reward.label}</b>\n` +
-              `🪙 Balans: <b>${result.user.coins} Coin</b>\n` +
-              `${result.user.isPro ? `👑 PRO Status: <b>AKTIV (${result.user.proPlan})</b>` : ''}`
-          );
-        }
-        return sendJson(res, 200, result);
-      }
-
       if (pathname === '/api/promo' && req.method === 'POST') {
         const body = await readBody(req);
         const code = String(body.code || '').trim().toUpperCase();
         const db = readDb();
-        const user = getOrCreateUser(db, body.hyperId || body.mcUsername, body.mcUsername);
-        const promo = DISCOUNT_PROMOS[code];
-        if (!promo) {
-          return sendJson(res, 404, { error: "Promokod topilmadi. Faol kod: HYPER2011 (-20%)" });
+        const user = getOrCreateUser(db, body.mcUsername);
+        if (!PROMOS[code]) return sendJson(res, 404, { error: 'Promokod topilmadi' });
+        if (user.redeemedCodes.includes(code)) {
+          return sendJson(res, 400, { error: 'Bu promokod allaqachon ishlatilgan' });
         }
-        const lastUsed = Number(user.lastPromo2011UsedAt || 0);
-        const elapsed = Date.now() - lastUsed;
-        if (lastUsed > 0 && elapsed < DISCOUNT_COOLDOWN_MS) {
-          const remMs = DISCOUNT_COOLDOWN_MS - elapsed;
-          const days = Math.floor(remMs / (24 * 60 * 60 * 1000));
-          const hours = Math.floor((remMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-          return sendJson(res, 400, {
-            error: `HYPER2011 promokodi har 10 kunda 1 marta ishlaydi! Qolgan vaqt: ${days} kun ${hours} soat.`
-          });
+        const reward = PROMOS[code];
+        user.coins += reward.coins || 0;
+        if (reward.proPlan) {
+          user.isPro = true;
+          user.proPlan = reward.proPlan;
         }
-        user.discountPromo = { code: promo.code, percent: promo.percent, activatedAt: Date.now() };
+        user.redeemedCodes.push(code);
         writeDb(db);
-        return sendJson(res, 200, {
-          ok: true,
-          reward: { code: promo.code, percent: promo.percent, label: '20% Chegirma faollashdi!' },
-          user
-        });
+        return sendJson(res, 200, { ok: true, reward, user });
       }
 
       // Serve static website files

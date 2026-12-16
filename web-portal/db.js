@@ -5,33 +5,23 @@ const DB_PATH = path.join(__dirname, 'data', 'portal-db.json');
 
 const DEFAULT_DB = {
   users: {
-    'hy-100001': {
-      hyperId: 'HY-100001',
+    // keyed by lowercase minecraft username
+    hyperplayer: {
       mcUsername: 'HyperPlayer',
-      telegram: null,
-      coins: 0,
+      telegram: null, // { id, username, firstName, linkedAt }
+      coins: 1250,
       isPro: false,
       proPlan: null,
       proUpdatedAt: null,
-      ownedCosmetics: ['cape-emerald'],
-      redeemedCodes: [],
-      transactions: []
-    },
-    'hy-100002': {
-      hyperId: 'HY-100002',
-      mcUsername: 'BuilderUZ',
-      telegram: null,
-      coins: 0,
-      isPro: false,
-      proPlan: null,
-      proUpdatedAt: null,
-      ownedCosmetics: ['cape-emerald'],
-      redeemedCodes: [],
-      transactions: []
+      redeemedCodes: []
     }
   },
-  linkCodes: {},
-  orders: []
+  linkCodes: {
+    // code: { mcUsername, expiresAt, verified, telegram }
+  },
+  orders: [
+    // { id, mcUsername, telegramId, telegramUsername, kind, itemId, title, amountUzs, coinsAdded, proPlan, method, status, createdAt, paidAt }
+  ]
 };
 
 function ensureDb() {
@@ -60,49 +50,25 @@ function writeDb(db) {
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf8');
 }
 
-function normalizeHyperId(raw) {
-  const s = String(raw || '').trim().toUpperCase();
-  if (/^HY-\d{4,10}$/.test(s)) return s;
-  return null;
+function getOrCreateUser(db, mcUsername) {
+  const clean = String(mcUsername || 'Player').trim() || 'Player';
+  const key = clean.toLowerCase();
+  if (!db.users[key]) {
+    db.users[key] = {
+      mcUsername: clean,
+      telegram: null,
+      coins: 1250,
+      isPro: false,
+      proPlan: null,
+      proUpdatedAt: null,
+      redeemedCodes: [],
+      transactions: []
+    };
+  }
+  if (!Array.isArray(db.users[key].transactions)) {
+    db.users[key].transactions = [];
+  }
+  return db.users[key];
 }
 
-function getOrCreateUser(db, idOrName, fallbackMcUsername = null) {
-  const cleanRaw = String(idOrName || fallbackMcUsername || 'HY-100001').trim() || 'HY-100001';
-  const normalizedId = normalizeHyperId(cleanRaw);
-  const key = normalizedId ? normalizedId.toLowerCase() : cleanRaw.toLowerCase();
-
-  // Check if an existing user matches by hyperId or mcUsername
-  if (db.users[key]) {
-    if (fallbackMcUsername && !normalizeHyperId(fallbackMcUsername)) {
-      db.users[key].mcUsername = String(fallbackMcUsername).trim();
-    }
-    if (!Array.isArray(db.users[key].transactions)) db.users[key].transactions = [];
-    if (!Array.isArray(db.users[key].ownedCosmetics)) db.users[key].ownedCosmetics = ['cape-emerald'];
-    return db.users[key];
-  }
-
-  if (!normalizedId) {
-    const byNick = Object.values(db.users).find(
-      (u) => (u.mcUsername || '').toLowerCase() === key
-    );
-    if (byNick) return byNick;
-  }
-
-  const generatedId = normalizedId || `HY-${Math.floor(100000 + Math.random() * 899999)}`;
-  const storeKey = generatedId.toLowerCase();
-  db.users[storeKey] = {
-    hyperId: generatedId,
-    mcUsername: normalizeHyperId(cleanRaw) ? (fallbackMcUsername || 'HyperPlayer') : cleanRaw,
-    telegram: null,
-    coins: 0,
-    isPro: false,
-    proPlan: null,
-    proUpdatedAt: null,
-    ownedCosmetics: ['cape-emerald'],
-    redeemedCodes: [],
-    transactions: []
-  };
-  return db.users[storeKey];
-}
-
-module.exports = { readDb, writeDb, getOrCreateUser, normalizeHyperId };
+module.exports = { readDb, writeDb, getOrCreateUser };

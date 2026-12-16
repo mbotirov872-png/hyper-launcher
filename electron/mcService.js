@@ -7,10 +7,8 @@ const {
   fetchJson,
   hasFabricApiInstalled,
   installModrinthProject,
-  inspectJarMod,
-  isMcVersionCompatible
+  inspectJarMod
 } = require('./modService');
-const { syncCosmeticsToInstance } = require('./cosmeticSync');
 
 let activeProcess = null;
 let cachedVersions = null;
@@ -180,55 +178,11 @@ function pickBestJava(javaList, mcVersion, preferredJavaPath) {
   return javaList[0].path;
 }
 
-function syncBundledMods(gameRoot, resourcesPath, onLog) {
-  if (!gameRoot) return 0;
-  const sharedHyperModsDir = path.join(gameRoot, 'hyper-mods');
-  fs.mkdirSync(sharedHyperModsDir, { recursive: true });
-
-  const candidates = [
-    resourcesPath ? path.join(resourcesPath, 'hyper-mods') : null,
-    path.join(__dirname, '..', 'build', 'mods'),
-    path.join(__dirname, '..', 'hyper-client-mod', 'build', 'libs')
-  ].filter(Boolean);
-
-  let synced = 0;
-  for (const srcDir of candidates) {
-    if (!fs.existsSync(srcDir)) continue;
-    let files = [];
-    try {
-      files = fs.readdirSync(srcDir).filter(
-        (f) => /\.jar$/i.test(f) && !/-(sources|dev|javadoc)\.jar$/i.test(f)
-      );
-    } catch (_) {
-      continue;
-    }
-
-    for (const file of files) {
-      const srcPath = path.join(srcDir, file);
-      const info = inspectJarMod(srcPath, sharedHyperModsDir);
-      if (!info.validZip || info.loader !== 'fabric' || info.status === 'error') continue;
-
-      const destPath = path.join(sharedHyperModsDir, file);
-      const srcStat = fs.statSync(srcPath);
-      const destStat = fs.existsSync(destPath) ? fs.statSync(destPath) : null;
-      if (!destStat || srcStat.mtimeMs > destStat.mtimeMs + 1000 || srcStat.size !== destStat.size) {
-        fs.copyFileSync(srcPath, destPath);
-        synced++;
-        if (typeof onLog === 'function') {
-          onLog(`[Hyper Mod] O'rnatilgan ${file} hyper-mods/ ga joylandi!`);
-        }
-      }
-    }
-  }
-  return synced;
-}
-
 async function launchMinecraft({
   gameRoot,
   profile,
   account,
   settings,
-  state,
   serverTarget,
   onProgress,
   onLog,
@@ -296,69 +250,14 @@ async function launchMinecraft({
     }
   }
 
-  // Sync bundled .jar into gameRoot/hyper-mods/ & guard against version mismatches
-  syncBundledMods(gameRoot, process.resourcesPath, onLog);
+  // Inspect .jar files inside mods/ and warn about broken/unremapped mods
   const modsDir = path.join(instanceDir, 'mods');
-  const sharedHyperModsDir = path.join(gameRoot, 'hyper-mods');
-  fs.mkdirSync(modsDir, { recursive: true });
-  fs.mkdirSync(sharedHyperModsDir, { recursive: true });
-
-  const targetLoader = (profile.loader || 'vanilla').toLowerCase();
-  if (targetLoader === 'fabric' && fs.existsSync(sharedHyperModsDir)) {
-    for (const sharedFile of fs.readdirSync(sharedHyperModsDir).filter((f) => /\.jar$/i.test(f))) {
-      const sharedInfo = inspectJarMod(path.join(sharedHyperModsDir, sharedFile), modsDir);
-      if (
-        sharedInfo.validZip &&
-        sharedInfo.loader === 'fabric' &&
-        isMcVersionCompatible(profile.mcVersion, sharedInfo.mcConstraint)
-      ) {
-        const srcPath = path.join(sharedHyperModsDir, sharedFile);
-        const dest = path.join(modsDir, sharedFile);
-        const srcStat = fs.statSync(srcPath);
-        const destStat = fs.existsSync(dest) ? fs.statSync(dest) : null;
-        if (!destStat || srcStat.mtimeMs > destStat.mtimeMs + 1000 || srcStat.size !== destStat.size) {
-          fs.copyFileSync(srcPath, dest);
-          const staleDisabled = `${dest}.disabled`;
-          if (fs.existsSync(staleDisabled)) fs.unlinkSync(staleDisabled);
-          onLog(`[Hyper Mod] ${sharedFile} (${profile.mcVersion}) avtomatik yangilandi / qo'shildi!`);
-        }
-      }
-    }
-  }
-
-  // Re-enable .jar.disabled if it matches current profile version & loader
-  for (const disabledFile of fs.readdirSync(modsDir).filter((f) => /\.jar\.disabled$/i.test(f))) {
-    const fullDis = path.join(modsDir, disabledFile);
-    const info = inspectJarMod(fullDis, modsDir);
-    const loaderOk = targetLoader === 'vanilla' ? false : (info.loader === 'unknown' || info.loader === targetLoader);
-    const verOk = isMcVersionCompatible(profile.mcVersion, info.mcConstraint);
-    if (loaderOk && verOk && info.modId === 'hyperclient') {
-      const enabledName = disabledFile.replace(/\.disabled$/i, '');
-      fs.renameSync(fullDis, path.join(modsDir, enabledName));
-      onLog(`[Mod Moslashuv] ${enabledName} (${profile.mcVersion}) qayta yoqildi!`);
-    }
-  }
-
-  // Inspect active .jar files inside mods/ and auto-disable incompatible ones so game never crashes
-  const activeJars = fs.readdirSync(modsDir).filter((f) => /\.jar$/i.test(f));
+  const activeJars = fs.existsSync(modsDir)
+    ? fs.readdirSync(modsDir).filter((f) => /\.jar$/i.test(f))
+    : [];
   onLog(`[Modlar] Faol .jar fayllar soni: ${activeJars.length}`);
   for (const jarName of activeJars) {
-    const fullJar = path.join(modsDir, jarName);
-    const info = inspectJarMod(fullJar, modsDir);
-    const verOk = isMcVersionCompatible(profile.mcVersion, info.mcConstraint);
-    const loaderOk =
-      targetLoader === 'vanilla'
-        ? false
-        : info.loader === 'unknown' || info.loader === targetLoader;
-
-    if (info.validZip && (!verOk || !loaderOk)) {
-      fs.renameSync(fullJar, `${fullJar}.disabled`);
-      onLog(
-        `[Mod Moslashuv] ${jarName} (${info.loader} ${info.mcConstraint || '?'}) ushbu ${profile.mcVersion} (${targetLoader}) profilga mos kelmagani uchun vaqtincha .disabled qilindi!`
-      );
-      continue;
-    }
-
+    const info = inspectJarMod(path.join(modsDir, jarName), modsDir);
     if (info.status === 'error') {
       onLog(`[Mod Xato] ${jarName}: ${info.issues.join(' | ')}`);
     } else if (info.status === 'warning') {
@@ -464,15 +363,6 @@ async function launchMinecraft({
   });
 
   onStatus('launching', 'Minecraft ishga tushirilmoqda...');
-  if (state) {
-    await syncCosmeticsToInstance({
-      gameRoot,
-      profileId: profile.id,
-      state,
-      account,
-      onLog
-    }).catch(() => {});
-  }
   activeProcess = await launcher.launch(launchOptions);
   if (activeProcess) {
     onStatus('running', 'Minecraft ishlamoqda!');
@@ -494,7 +384,6 @@ function killActiveMinecraft() {
 module.exports = {
   detectJavaInstallations,
   getMinecraftVersions,
-  syncBundledMods,
   launchMinecraft,
   killActiveMinecraft
 };
