@@ -247,7 +247,7 @@ function createServer() {
         const externalUrl =
           process.env.LAUNCHER_DOWNLOAD_URL ||
           'https://github.com/mbotirov872-png/hyper-launcher/releases/latest/download/Hyper.Launcher.Setup.1.0.0.exe';
-        res.writeHead(302, { Location: externalUrl });
+        res.writeHead(302, { Location: externalUrl, 'Cache-Control': 'no-store' });
         return res.end();
       }
 
