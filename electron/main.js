@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { createDefaultState } = require('./defaultData');
+const { createDefaultState, generateHyperId } = require('./defaultData');
 const { pingMinecraftServer } = require('./serverPinger');
 const {
   searchModrinth,
@@ -17,9 +17,11 @@ const {
 const {
   detectJavaInstallations,
   getMinecraftVersions,
+  syncBundledMods,
   launchMinecraft,
   killActiveMinecraft
 } = require('./mcService');
+const { syncCosmeticsToInstance } = require('./cosmeticSync');
 
 let mainWindow = null;
 
@@ -37,10 +39,19 @@ function loadState() {
   }
   try {
     const saved = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const accounts = (saved.accounts || defaults.accounts).map((acc, idx) => ({
+      ...acc,
+      hyperId: acc.hyperId || (idx === 0 ? 'HY-100001' : generateHyperId())
+    }));
+    const mergedSettings = { ...defaults.settings, ...(saved.settings || {}) };
+    if (!mergedSettings.portalUrl || /^https?:\/\/(localhost|127\.0\.0\.1):4000\/?$/i.test(mergedSettings.portalUrl)) {
+      mergedSettings.portalUrl = defaults.settings.portalUrl;
+    }
     return {
       ...defaults,
       ...saved,
-      settings: { ...defaults.settings, ...(saved.settings || {}) },
+      accounts,
+      settings: mergedSettings,
       wallpaper: { ...defaults.wallpaper, ...(saved.wallpaper || {}) },
       equippedCosmetics: { ...defaults.equippedCosmetics, ...(saved.equippedCosmetics || {}) }
     };
@@ -135,6 +146,12 @@ if (!gotSingleLock) {
   });
 
   app.whenReady().then(() => {
+    try {
+      const st = loadState();
+      if (st?.settings?.gameRoot) {
+        syncBundledMods(st.settings.gameRoot, process.resourcesPath);
+      }
+    } catch (_) {}
     createWindow();
 
     app.on('activate', () => {
@@ -156,9 +173,42 @@ ipcMain.on('win:maximize', () => {
 });
 ipcMain.on('win:close', () => mainWindow?.close());
 
+let cosmeticSyncTimer = null;
+function scheduleCosmeticSync(nextState) {
+  if (cosmeticSyncTimer) clearTimeout(cosmeticSyncTimer);
+  cosmeticSyncTimer = setTimeout(() => {
+    const profile = nextState.profiles?.find((p) => p.id === nextState.activeProfileId) || nextState.profiles?.[0];
+    const account = nextState.accounts?.find((a) => a.id === nextState.activeAccountId) || nextState.accounts?.[0];
+    if (profile && nextState.settings?.gameRoot) {
+      syncCosmeticsToInstance({
+        gameRoot: nextState.settings.gameRoot,
+        profileId: profile.id,
+        state: nextState,
+        account
+      }).catch(() => {});
+    }
+  }, 450);
+}
+
 // State & System
 ipcMain.handle('state:get', () => loadState());
-ipcMain.handle('state:save', (_, nextState) => saveState(nextState));
+ipcMain.handle('state:save', (_, nextState) => {
+  const ok = saveState(nextState);
+  scheduleCosmeticSync(nextState);
+  return ok;
+});
+
+ipcMain.handle('cosmetics:syncToGame', async () => {
+  const state = loadState();
+  const profile = state.profiles.find((p) => p.id === state.activeProfileId) || state.profiles[0];
+  const account = state.accounts.find((a) => a.id === state.activeAccountId) || state.accounts[0];
+  return syncCosmeticsToInstance({
+    gameRoot: state.settings.gameRoot,
+    profileId: profile.id,
+    state,
+    account
+  });
+});
 
 ipcMain.handle('system:info', () => ({
   totalRamMb: Math.round(os.totalmem() / (1024 * 1024)),
@@ -201,7 +251,7 @@ ipcMain.handle('shell:openExternal', async (_, targetUrl) => {
 
 function portalRequest(method, endpointPath, body = null) {
   const state = loadState();
-  const baseUrl = (state.settings?.portalUrl || 'http://localhost:4000').replace(/\/+$/, '');
+  const baseUrl = (state.settings?.portalUrl || 'https://hyper-launcher.onrender.com').replace(/\/+$/, '');
   const target = `${baseUrl}${endpointPath}`;
   const client = target.startsWith('https') ? require('https') : require('http');
 
@@ -241,22 +291,29 @@ function portalRequest(method, endpointPath, body = null) {
 }
 
 ipcMain.handle('portal:sync', async (_, payload) => {
+  const hyperId = typeof payload === 'object' ? payload?.hyperId : null;
   const mcUsername = typeof payload === 'string' ? payload : payload?.mcUsername || 'Player';
+  const lookupKey = hyperId || mcUsername;
   const redeemedCodes = typeof payload === 'object' ? payload?.redeemedCodes : undefined;
-  return portalRequest('POST', `/api/player/${encodeURIComponent(mcUsername)}/sync`, {
+  return portalRequest('POST', `/api/player/${encodeURIComponent(lookupKey)}/sync`, {
+    mcUsername,
+    hyperId,
     redeemedCodes
   });
 });
 
-ipcMain.handle('portal:spend', async (_, { mcUsername, amount, reason }) => {
-  return portalRequest('POST', `/api/player/${encodeURIComponent(mcUsername || 'Player')}/spend`, {
+ipcMain.handle('portal:spend', async (_, { hyperId, mcUsername, amount, reason }) => {
+  const lookupKey = hyperId || mcUsername || 'Player';
+  return portalRequest('POST', `/api/player/${encodeURIComponent(lookupKey)}/spend`, {
+    mcUsername,
+    hyperId,
     amount,
     reason
   });
 });
 
-ipcMain.handle('portal:promo', async (_, { mcUsername, code }) => {
-  return portalRequest('POST', '/api/promo', { mcUsername, code });
+ipcMain.handle('portal:promo', async (_, { hyperId, mcUsername, code }) => {
+  return portalRequest('POST', '/api/promo', { hyperId, mcUsername, code });
 });
 
 // Minecraft
@@ -287,6 +344,7 @@ ipcMain.handle('mc:launch', async (_, { profileId, serverTarget }) => {
     profile,
     account,
     settings: state.settings,
+    state,
     serverTarget,
     onProgress: (p) => send('mc:progress', p),
     onLog: (line) => send('mc:log', line),
@@ -401,4 +459,225 @@ ipcMain.handle('pvp:getConfig', async (_, { profileId }) => {
 // Servers
 ipcMain.handle('server:ping', async (_, { host, port }) => {
   return pingMinecraftServer(host, Number(port || 25565));
+});
+
+// Skin importer (supports ru.namemc.com/skin/<id>, ru.namemc.com/profile/<nick>, textures.minecraft.net, or MC nickname)
+async function fetchPngAsDataUrl(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'HyperLauncher/1.0' },
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    const isPng =
+      buf.length > 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47;
+    if (!isPng) {
+      throw new Error('Sayt PNG o\'rniga himoya sahifasini qaytardi');
+    }
+    return `data:image/png;base64,${buf.toString('base64')}`;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const skinDataMemCache = new Map();
+
+function getSkinCacheDir() {
+  return path.join(app.getPath('userData'), 'skin-cache');
+}
+
+async function resolveMojangSkinByNick(nick) {
+  const cleanNick = String(nick || '').trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(cleanNick)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const pRes = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(cleanNick)}`, {
+      headers: { 'User-Agent': 'HyperLauncher/1.0' },
+      signal: controller.signal
+    });
+    if (!pRes.ok) return null;
+    const pJson = await pRes.json();
+    if (!pJson?.id) return null;
+
+    return await resolveMojangSkinByUuid(pJson.id, pJson.name || cleanNick);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resolveMojangSkinByUuid(uuidRaw, displayNick = null) {
+  const cleanUuid = String(uuidRaw || '').replace(/-/g, '').trim();
+  if (!/^[a-f0-9]{32}$/i.test(cleanUuid)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const sRes = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${cleanUuid}`, {
+      headers: { 'User-Agent': 'HyperLauncher/1.0' },
+      signal: controller.signal
+    });
+    if (!sRes.ok) return null;
+    const sJson = await sRes.json();
+    const texProp = (sJson.properties || []).find((p) => p.name === 'textures');
+    if (!texProp?.value) return null;
+    const decoded = JSON.parse(Buffer.from(texProp.value, 'base64').toString('utf8'));
+    const skinInfo = decoded?.textures?.SKIN;
+    if (!skinInfo?.url) return null;
+    const secureUrl = skinInfo.url.replace(/^http:\/\//i, 'https://');
+    const dataUrl = await fetchPngAsDataUrl(secureUrl);
+    const isSlim = skinInfo?.metadata?.model === 'slim';
+    const resolvedName = displayNick || sJson.name || cleanUuid.slice(0, 8);
+    return {
+      ok: true,
+      name: `${resolvedName} (NameMC)`,
+      namemcNick: resolvedName,
+      namemcUrl: `https://ru.namemc.com/profile/${encodeURIComponent(resolvedName)}`,
+      model: isSlim ? 'slim' : 'classic',
+      dataUrl
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+ipcMain.handle('skins:fetchCached', async (_, { nick, url }) => {
+  const safeKey = String(nick || url || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, '_')
+    .slice(0, 64);
+  if (!safeKey) return null;
+
+  if (skinDataMemCache.has(safeKey)) {
+    return skinDataMemCache.get(safeKey);
+  }
+
+  const cacheDir = getSkinCacheDir();
+  const pngFile = path.join(cacheDir, `${safeKey}.png`);
+  const metaFile = path.join(cacheDir, `${safeKey}.json`);
+  if (fs.existsSync(pngFile)) {
+    try {
+      const buf = fs.readFileSync(pngFile);
+      if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+        let model = null;
+        if (fs.existsSync(metaFile)) {
+          try { model = JSON.parse(fs.readFileSync(metaFile, 'utf8')).model || null; } catch (_) {}
+        }
+        const cached = { ok: true, dataUrl: `data:image/png;base64,${buf.toString('base64')}`, model };
+        skinDataMemCache.set(safeKey, cached);
+        return cached;
+      }
+    } catch (_) {}
+  }
+
+  const cleanNick = String(nick || '').trim();
+  if (cleanNick) {
+    const mojang = await resolveMojangSkinByNick(cleanNick);
+    if (mojang?.dataUrl) {
+      const resObj = { ok: true, dataUrl: mojang.dataUrl, model: mojang.model };
+      try {
+        fs.mkdirSync(cacheDir, { recursive: true });
+        fs.writeFileSync(pngFile, Buffer.from(mojang.dataUrl.split(',')[1], 'base64'));
+        fs.writeFileSync(metaFile, JSON.stringify({ model: mojang.model }), 'utf8');
+      } catch (_) {}
+      skinDataMemCache.set(safeKey, resObj);
+      return resObj;
+    }
+  }
+
+  const urls = [];
+  if (url) urls.push(url);
+  if (cleanNick) {
+    urls.push(`https://mc-heads.net/skin/${encodeURIComponent(cleanNick)}`);
+    urls.push(`https://minotar.net/skin/${encodeURIComponent(cleanNick)}`);
+  }
+
+  for (const cand of urls) {
+    try {
+      const dataUrl = await fetchPngAsDataUrl(cand);
+      const resObj = { ok: true, dataUrl, model: null };
+      try {
+        fs.mkdirSync(cacheDir, { recursive: true });
+        fs.writeFileSync(pngFile, Buffer.from(dataUrl.split(',')[1], 'base64'));
+      } catch (_) {}
+      skinDataMemCache.set(safeKey, resObj);
+      return resObj;
+    } catch (_) {}
+  }
+  return null;
+});
+
+ipcMain.handle('skins:import', async (_, { input }) => {
+  const raw = String(input || '').trim();
+  if (!raw) throw new Error('Nick yoki NameMC havola kiriting');
+
+  let name = raw;
+  let namemcNick = '';
+  const candidateUrls = [];
+
+  const skinMatch = raw.match(/namemc\.com\/skin\/([a-f0-9]+)/i);
+  const profileMatch = raw.match(/namemc\.com\/profile\/([^/?#]+)/i);
+  const uuidMatch = raw.replace(/-/g, '').match(/^[a-f0-9]{32}$/i);
+
+  if (uuidMatch) {
+    const mojangUuidRes = await resolveMojangSkinByUuid(raw);
+    if (mojangUuidRes) return mojangUuidRes;
+    candidateUrls.push(`https://mc-heads.net/skin/${encodeURIComponent(raw)}`);
+    candidateUrls.push(`https://minotar.net/skin/${encodeURIComponent(raw)}`);
+  } else if (skinMatch) {
+    const hash = skinMatch[1];
+    name = `NameMC-${hash.slice(0, 8)}`;
+    if (hash.length >= 32) {
+      candidateUrls.push(`https://textures.minecraft.net/texture/${hash}`);
+    }
+    candidateUrls.push(`https://s.namemc.com/i/${hash}.png`);
+  } else if (profileMatch) {
+    namemcNick = decodeURIComponent(profileMatch[1].replace(/\.\d+$/, ''));
+    const mojangRes = await resolveMojangSkinByNick(namemcNick);
+    if (mojangRes) return mojangRes;
+    name = `${namemcNick} (NameMC)`;
+    candidateUrls.push(`https://mc-heads.net/skin/${encodeURIComponent(namemcNick)}`);
+    candidateUrls.push(`https://minotar.net/skin/${encodeURIComponent(namemcNick)}`);
+  } else if (/^https?:\/\//i.test(raw)) {
+    name = 'NameMC Skin';
+    candidateUrls.push(raw);
+  } else {
+    namemcNick = raw;
+    const mojangRes = await resolveMojangSkinByNick(namemcNick);
+    if (mojangRes) return mojangRes;
+    name = `${raw} (NameMC)`;
+    candidateUrls.push(`https://mc-heads.net/skin/${encodeURIComponent(raw)}`);
+    candidateUrls.push(`https://minotar.net/skin/${encodeURIComponent(raw)}`);
+  }
+
+  let lastErr = null;
+  for (const url of candidateUrls) {
+    try {
+      const dataUrl = await fetchPngAsDataUrl(url);
+      return {
+        ok: true,
+        name,
+        namemcNick,
+        namemcUrl: namemcNick ? `https://ru.namemc.com/profile/${encodeURIComponent(namemcNick)}` : undefined,
+        dataUrl
+      };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw new Error(
+    `Skinni bevosita yuklab bo'lmadi (${lastErr?.message || 'bloklangan'}). Minecraft nikini yozing yoki ru.namemc.com saytida skinni "Download" qilib, .PNG Skin Yuklash tugmasidan tanlang.`
+  );
 });

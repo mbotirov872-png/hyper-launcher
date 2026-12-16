@@ -40,8 +40,11 @@ contextBridge.exposeInMainWorld('launcherAPI', {
   savePvpConfig: (params) => ipcRenderer.invoke('pvp:saveConfig', params),
   getPvpConfig: (params) => ipcRenderer.invoke('pvp:getConfig', params),
 
-  // Server Pinger
+  // Server Pinger & Skins & Cosmetics Sync
   pingServer: (host, port) => ipcRenderer.invoke('server:ping', { host, port }),
+  importSkinInput: (input) => ipcRenderer.invoke('skins:import', { input }),
+  fetchCachedSkin: (params) => ipcRenderer.invoke('skins:fetchCached', params),
+  syncCosmeticsToGame: () => ipcRenderer.invoke('cosmetics:syncToGame'),
 
   // Event listeners
   onProgress: (cb) => {

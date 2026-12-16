@@ -402,6 +402,60 @@ function importDotMinecraftMods(profileDir, appDataDir) {
   return { totalFound: jars.length, copied };
 }
 
+function parseSemver(v) {
+  const parts = String(v || '').replace(/[^0-9.]/g, '').split('.');
+  return [
+    parseInt(parts[0] || '1', 10) || 1,
+    parseInt(parts[1] || '0', 10) || 0,
+    parseInt(parts[2] || '0', 10) || 0
+  ];
+}
+
+function cmpSemver(a, b) {
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+function matchesSingleConstraint(mcVersion, rule) {
+  const r = String(rule || '').trim();
+  if (!r || r === '*') return true;
+  const target = parseSemver(mcVersion);
+
+  if (r.startsWith('~')) {
+    const base = parseSemver(r.slice(1));
+    // Fabric ~1.20.4 means >=1.20.4 and <1.21.0
+    const nextMinor = [base[0], base[1] + 1, 0];
+    return cmpSemver(target, base) >= 0 && cmpSemver(target, nextMinor) < 0;
+  }
+  if (r.startsWith('^')) {
+    const base = parseSemver(r.slice(1));
+    const nextMajor = [base[0] + 1, 0, 0];
+    return cmpSemver(target, base) >= 0 && cmpSemver(target, nextMajor) < 0;
+  }
+  if (r.endsWith('.x')) {
+    const prefix = r.slice(0, -2).split('.').map((n) => parseInt(n, 10));
+    return target[0] === (prefix[0] ?? 1) && (prefix.length < 2 || target[1] === prefix[1]);
+  }
+  if (r.startsWith('>=')) return cmpSemver(target, parseSemver(r.slice(2))) >= 0;
+  if (r.startsWith('<=')) return cmpSemver(target, parseSemver(r.slice(2))) <= 0;
+  if (r.startsWith('>')) return cmpSemver(target, parseSemver(r.slice(1))) > 0;
+  if (r.startsWith('<')) return cmpSemver(target, parseSemver(r.slice(1))) < 0;
+  if (r.startsWith('=')) return cmpSemver(target, parseSemver(r.slice(1))) === 0;
+
+  return cmpSemver(target, parseSemver(r)) === 0;
+}
+
+function isMcVersionCompatible(mcVersion, constraint) {
+  if (!constraint || !mcVersion) return true;
+  if (Array.isArray(constraint)) {
+    return constraint.some((c) => isMcVersionCompatible(mcVersion, c));
+  }
+  const tokens = String(constraint).trim().split(/\s+/);
+  return tokens.every((t) => matchesSingleConstraint(mcVersion, t));
+}
+
 module.exports = {
   searchModrinth,
   installModrinthProject,
@@ -409,6 +463,7 @@ module.exports = {
   toggleModFile,
   deleteModFile,
   inspectJarMod,
+  isMcVersionCompatible,
   hasFabricApiInstalled,
   importLocalJar,
   importDotMinecraftMods,

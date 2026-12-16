@@ -212,7 +212,7 @@ function extractNameMcNick(skin) {
 }
 
 function postPortalJson(portalUrl, endpointPath, body) {
-  const base = String(portalUrl || 'http://localhost:4000').replace(/\/+$/, '');
+  const base = String(portalUrl || 'https://hyper-launcher.onrender.com').replace(/\/+$/, '');
   const target = `${base}${endpointPath}`;
   const client = target.startsWith('https') ? https : http;
   const payload = JSON.stringify(body);
@@ -330,7 +330,7 @@ async function syncCosmeticsToInstance({ gameRoot, profileId, state, account, on
     try { fs.unlinkSync(capePath); } catch (_) {}
   }
 
-  const portalUrl = (state.settings?.portalUrl || 'http://localhost:4000').replace(/\/+$/, '');
+  const portalUrl = (state.settings?.portalUrl || 'https://hyper-launcher.onrender.com').replace(/\/+$/, '');
 
   const payloadProfile = {
     username: activeAccount.username || 'HyperPlayer',

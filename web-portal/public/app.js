@@ -1,4 +1,5 @@
 const state = {
+  hyperId: 'HY-100001',
   mcUsername: 'HyperPlayer',
   user: null,
   orders: [],
@@ -17,6 +18,87 @@ function showToast(msg) {
   setTimeout(() => t.classList.add('hidden'), 3800);
 }
 
+// 1. Preloader Splash Screen Animation
+function runPreloader() {
+  const fill = el('loaderBarFill');
+  const pre = el('preloader');
+  if (!pre) return;
+  if (fill) fill.style.width = '45%';
+  setTimeout(() => {
+    if (fill) fill.style.width = '88%';
+  }, 260);
+  setTimeout(() => {
+    if (fill) fill.style.width = '100%';
+    pre.classList.add('fade-out');
+  }, 750);
+}
+
+// 2. 60FPS Animated Particle Canvas Background
+function initBackgroundCanvas() {
+  const canvas = el('bgCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w = (canvas.width = window.innerWidth);
+  let h = (canvas.height = window.innerHeight);
+
+  window.addEventListener('resize', () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  });
+
+  const nodes = Array.from({ length: 46 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    r: Math.random() * 2 + 1
+  }));
+
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      if (a.x < 0 || a.x > w) a.vx *= -1;
+      if (a.y < 0 || a.y > h) a.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+      ctx.fill();
+
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 130) * 0.16})`;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// 3. Scroll Reveal Observer
+function initScrollReveal() {
+  const els = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    },
+    { threshold: 0.08 }
+  );
+  els.forEach((e) => obs.observe(e));
+}
+
 async function apiFetch(url, options = {}) {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -27,64 +109,144 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-async function loadPlayer(username) {
-  const clean = (username || el('mcUsernameInput').value || 'HyperPlayer').trim();
-  state.mcUsername = clean;
-  el('mcUsernameInput').value = clean;
-  const data = await apiFetch(`/api/player/${encodeURIComponent(clean)}`);
+async function loadPlayer(idOrName, mcNameOverride = null) {
+  const uidInput = el('hyperIdInput')?.value?.trim();
+  const mcInput = el('mcUsernameInput')?.value?.trim();
+  const lookup = (idOrName || uidInput || mcInput || state.hyperId || 'HY-100001').trim();
+  const mc = (mcNameOverride || mcInput || state.mcUsername || 'HyperPlayer').trim();
+
+  const data = await apiFetch(`/api/player/${encodeURIComponent(lookup)}?mc=${encodeURIComponent(mc)}`);
   state.user = data.user;
+  state.hyperId = data.user?.hyperId || state.hyperId;
+  state.mcUsername = data.user?.mcUsername || mc;
+  try {
+    localStorage.setItem('hyper_portal_account', JSON.stringify({
+      hyperId: state.hyperId,
+      mcUsername: state.mcUsername
+    }));
+  } catch (_) {}
+  if (el('hyperIdInput')) el('hyperIdInput').value = state.hyperId;
+  if (el('mcUsernameInput')) el('mcUsernameInput').value = state.mcUsername;
   state.orders = data.orders || [];
   renderPlayerState();
   renderOrders();
 }
 
+function getDiscountPercent() {
+  return state.user?.discountPromo?.code === 'HYPER2011' ? Number(state.user.discountPromo.percent || 20) : 0;
+}
+
+function getPromoCooldownInfo() {
+  const lastUsed = Number(state.user?.lastPromo2011UsedAt || 0);
+  const cooldownMs = 10 * 24 * 60 * 60 * 1000;
+  if (!lastUsed) return { onCooldown: false, days: 0, hours: 0 };
+  const rem = cooldownMs - (Date.now() - lastUsed);
+  if (rem <= 0) return { onCooldown: false, days: 0, hours: 0 };
+  return {
+    onCooldown: true,
+    days: Math.floor(rem / (24 * 60 * 60 * 1000)),
+    hours: Math.floor((rem % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
+  };
+}
+
+function formatPriceHtml(priceUzs, fallbackLabel) {
+  const pct = getDiscountPercent();
+  if (!pct || !priceUzs) return fallbackLabel || `${Number(priceUzs || 0).toLocaleString()} so'm`;
+  const disc = Math.round(priceUzs * (1 - pct / 100));
+  return `<s style="opacity:0.55;font-size:13px;font-weight:500">${priceUzs.toLocaleString()} so'm</s> <span class="text-emerald">${disc.toLocaleString()} so'm</span>`;
+}
+
 function renderPlayerState() {
   const user = state.user;
   const nav = el('navStatus');
-  const connectedCard = el('telegramConnectedCard');
-  const forms = el('telegramConnectForms');
 
-  if (user?.telegram) {
-    connectedCard.classList.remove('hidden');
-    forms.classList.add('hidden');
-    el('tgAvatarLetter').textContent = (user.telegram.firstName || user.telegram.username || 'T')
-      .slice(0, 2)
-      .toUpperCase();
-    el('tgDisplayName').textContent = `@${user.telegram.username}`;
-    el('linkedMcName').textContent = user.mcUsername;
-    el('linkedCoins').textContent = `${(user.coins || 0).toLocaleString()} Coin`;
-    el('linkedPro').textContent = user.isPro ? `PRO (${(user.proPlan || '').toUpperCase()})` : 'ODDIY';
+  const initials = (user?.mcUsername || 'HY').slice(0, 2).toUpperCase();
+  const roleLabel = user?.isPro ? `PRO • ${user.hyperId}` : `O'yinchi • ${user?.hyperId || state.hyperId}`;
+  if (el('navAvatar')) el('navAvatar').textContent = initials;
+  if (el('pdAvatar')) el('pdAvatar').textContent = initials;
+  if (el('navUsername')) el('navUsername').textContent = user?.mcUsername || state.mcUsername;
+  if (el('pdUsername')) el('pdUsername').textContent = user?.mcUsername || state.mcUsername;
+  if (el('navRole')) el('navRole').textContent = roleLabel;
+  if (el('pdSub')) el('pdSub').textContent = roleLabel;
 
-    nav.innerHTML = `
-      <span class="pill pill-emerald">✈️ @${user.telegram.username} • ${user.coins.toLocaleString()} Coin</span>
-    `;
-    if (state.pollTimer) {
-      clearInterval(state.pollTimer);
-      state.pollTimer = null;
+  // Update Cabinet modal & Donate banner Hyper ID
+  if (el('bannerHyperId')) el('bannerHyperId').textContent = user?.hyperId || state.hyperId;
+  if (el('bannerAdminTgBtn')) {
+    const dmMsg = encodeURIComponent(`Assalomu alaykum! Mening Hyper ID: ${user?.hyperId || state.hyperId} (${user?.mcUsername || state.mcUsername}). Donat chekini yuboryapman:`);
+    el('bannerAdminTgBtn').href = `https://t.me/Muzaffar20112011?text=${dmMsg}`;
+  }
+  if (el('cabHyperId')) el('cabHyperId').textContent = user?.hyperId || state.hyperId;
+  if (el('cabMcName')) el('cabMcName').textContent = user?.mcUsername || state.mcUsername;
+  if (el('cabTgStatus')) {
+    el('cabTgStatus').textContent = user?.telegram ? `✈️ @${user.telegram.username}` : '@Muzaffar20112011 (Chek orqali)';
+  }
+  if (el('cabCoins')) el('cabCoins').textContent = `${(user?.coins || 0).toLocaleString()} Coin`;
+  if (el('cabPro')) el('cabPro').textContent = user?.isPro ? `PRO (${(user.proPlan || '').toUpperCase()})` : 'ODDIY';
+  if (el('cabCosmetics')) {
+    const owned = user?.ownedCosmetics || ['cape-emerald'];
+    el('cabCosmetics').innerHTML = owned
+      .map((cid) => `<span class="chip chip-emerald">${cid}</span>`)
+      .join('');
+  }
+
+  if (el('tgAvatarLetter')) el('tgAvatarLetter').textContent = initials;
+  if (el('linkedMcName')) el('linkedMcName').textContent = `${user?.hyperId || state.hyperId} (${user?.mcUsername || state.mcUsername})`;
+  if (el('linkedCoins')) el('linkedCoins').textContent = `${(user?.coins || 0).toLocaleString()} Coin`;
+  if (el('linkedPro')) el('linkedPro').textContent = user?.isPro ? `PRO (${(user.proPlan || '').toUpperCase()})` : 'ODDIY';
+
+  const discPct = getDiscountPercent();
+  const cd = getPromoCooldownInfo();
+  const badge = el('discountStatusBadge');
+  const promoStatusEl = el('promoActiveStatus');
+  if (discPct > 0) {
+    if (badge) {
+      badge.className = 'pill pill-emerald';
+      badge.textContent = `✓ -${discPct}% HYPER2011 AKTIV`;
+    }
+    if (promoStatusEl) {
+      promoStatusEl.innerHTML = `<span class="text-emerald">✓ <b>HYPER2011</b> faol! Barcha donatlar narxi 20% kamaytirildi.</span>`;
+    }
+  } else if (cd.onCooldown) {
+    if (badge) {
+      badge.className = 'pill pill-muted';
+      badge.textContent = `Kutilmoqda (${cd.days}k ${cd.hours}s)`;
+    }
+    if (promoStatusEl) {
+      promoStatusEl.textContent = `HYPER2011 ishlatilgan. Keyingi faollashtirish: ${cd.days} kun ${cd.hours} soatdan keyin.`;
     }
   } else {
-    connectedCard.classList.add('hidden');
-    forms.classList.remove('hidden');
-    nav.innerHTML = `<span class="pill pill-muted">Telegram ulanmagan</span>`;
+    if (badge) {
+      badge.className = 'pill pill-muted';
+      badge.textContent = 'HYPER2011 (-20% tayyor)';
+    }
+    if (promoStatusEl) {
+      promoStatusEl.textContent = 'Maslahat: HYPER2011 kodini bosib 20% chegirma oling!';
+    }
+  }
+
+  if (nav) {
+    const discPill = discPct > 0 ? `<span class="pill pill-emerald" style="margin-right:6px">-20% HYPER2011</span>` : '';
+    nav.innerHTML = `${discPill}<span class="pill ${user?.coins ? 'pill-emerald' : 'pill-muted'}">🪙 ${(user?.coins || 0).toLocaleString()} Coin</span>`;
   }
 }
 
 function renderCatalog() {
   const proGrid = el('proGrid');
+  const pct = getDiscountPercent();
   proGrid.innerHTML = state.catalog.pro
     .map(
       (plan) => `
       <div class="product-card ${plan.popular ? 'popular' : ''}">
         <div>
-          <span class="step-tag ${plan.popular ? 'gold' : ''}">${plan.duration}</span>
+          <span class="step-tag ${plan.popular ? 'gold' : ''}">${plan.duration}${pct ? ` • -${pct}%` : ''}</span>
           <h3 style="margin-top:8px;font-size:20px;font-weight:900;">${plan.name}</h3>
-          <div class="price-big">${plan.priceLabel} <span class="muted-sm">/ ${plan.usd}</span></div>
+          <div class="price-big">${formatPriceHtml(plan.priceUzs, plan.priceLabel)} <span class="muted-sm">/ ${plan.usd}</span></div>
           <ul class="perks">
             ${plan.perks.map((p) => `<li>✅ ${p}</li>`).join('')}
           </ul>
         </div>
         <button class="btn ${plan.popular ? 'btn-gold' : 'btn-primary'} full-w" onclick="openCheckout('pro', '${plan.id}')">
-          Telegram orqali PRO olish
+          💎 PRO Obuna Olish
         </button>
       </div>
     `
@@ -97,9 +259,9 @@ function renderCatalog() {
       (pkg) => `
       <div class="product-card ${pkg.popular ? 'popular' : ''}">
         <div>
-          <span class="step-tag">${pkg.bonus > 0 ? `+${pkg.bonus} BONUS` : 'COIN PAKET'}</span>
+          <span class="step-tag">${pkg.bonus > 0 ? `+${pkg.bonus} BONUS` : 'COIN PAKET'}${pct ? ` • -${pct}%` : ''}</span>
           <h3 style="margin-top:10px;font-size:22px;font-weight:900;">${pkg.coins.toLocaleString()} Coin</h3>
-          <div class="price-big">${pkg.priceLabel}</div>
+          <div class="price-big">${formatPriceHtml(pkg.priceUzs, pkg.priceLabel)}</div>
           <div class="muted-sm">${pkg.usd}</div>
         </div>
         <button class="btn btn-gold full-w" onclick="openCheckout('coins', '${pkg.id}')">
@@ -109,6 +271,28 @@ function renderCatalog() {
     `
     )
     .join('');
+
+  const cosGrid = el('cosmeticsGrid');
+  if (cosGrid && Array.isArray(state.catalog.cosmetics)) {
+    cosGrid.innerHTML = state.catalog.cosmetics
+      .map(
+        (cos) => `
+        <div class="product-card">
+          <div>
+            <span class="step-tag sky">${cos.slot} • ${cos.rarity}${pct ? ` • -${pct}%` : ''}</span>
+            <h3 style="margin-top:10px;font-size:18px;font-weight:900;">${cos.name}</h3>
+            <p class="muted-sm" style="margin-top:4px">${cos.description}</p>
+            <div class="price-big">${formatPriceHtml(cos.priceUzs, cos.priceLabel)}</div>
+            <div class="muted-sm">${cos.usd}</div>
+          </div>
+          <button class="btn btn-primary full-w" onclick="openCheckout('cosmetic', '${cos.id}')">
+            ✨ Sotib olish
+          </button>
+        </div>
+      `
+      )
+      .join('');
+  }
 }
 
 function renderOrders() {
@@ -134,98 +318,238 @@ function renderOrders() {
     .join('');
 }
 
-window.openCheckout = (kind, itemId) => {
-  if (!state.user?.telegram) {
-    showToast('Avval Telegram akkountingizni ulang!');
-    document.getElementById('telegram-section').scrollIntoView({ behavior: 'smooth' });
-    return;
-  }
-  const item =
-    kind === 'pro'
-      ? state.catalog.pro.find((p) => p.id === itemId)
-      : state.catalog.coins.find((c) => c.id === itemId);
-  if (!item) return;
+function updateCustomCoinCalc() {
+  const slider = el('customCoinSlider');
+  if (!slider) return;
+  const amount = Number(slider.value || 1500);
+  const bonus = amount >= 5000 ? Math.round(amount * 0.2) : amount >= 1500 ? Math.round(amount * 0.15) : 0;
+  const basePriceUzs = amount * 25;
+  const pct = getDiscountPercent();
+  const finalPrice = pct ? Math.round(basePriceUzs * (1 - pct / 100)) : basePriceUzs;
+  el('calcCoinsLabel').textContent = `${amount.toLocaleString()} Coin`;
+  el('calcBonusLabel').textContent = `+${bonus.toLocaleString()} Coin`;
+  el('calcPriceLabel').innerHTML = pct
+    ? `<s style="opacity:0.55;font-size:12px">${basePriceUzs.toLocaleString()}</s> ${finalPrice.toLocaleString()} so'm (-${pct}%)`
+    : `${basePriceUzs.toLocaleString()} so'm`;
+}
 
-  state.selectedCheckout = { kind, itemId, item };
-  el('modalItemTitle').textContent =
-    kind === 'pro' ? `Hyper Launcher ${item.name}` : `${item.coins + item.bonus} Coin`;
-  el('modalItemMeta').textContent = `${item.priceLabel} (${item.usd}) • ✈️ @${state.user.telegram.username}`;
+function refreshCheckoutSummary() {
+  if (!state.selectedCheckout) return;
+  const { kind, itemId, coins, item } = state.selectedCheckout;
+  let title = '';
+  let baseUzs = 0;
+  if (kind === 'custom_coins') {
+    const amount = Number(coins || 1500);
+    const bonus = amount >= 5000 ? Math.round(amount * 0.2) : amount >= 1500 ? Math.round(amount * 0.15) : 0;
+    baseUzs = amount * 25;
+    title = `${(amount + bonus).toLocaleString()} Coin (${amount.toLocaleString()} + ${bonus} bonus)`;
+  } else if (item) {
+    baseUzs = item.priceUzs || 0;
+    title =
+      kind === 'pro'
+        ? `Hyper Launcher ${item.name}`
+        : kind === 'cosmetic'
+          ? `${item.name} (${item.slot})`
+          : `${item.coins + item.bonus} Coin`;
+  }
+  const pct = getDiscountPercent();
+  const finalUzs = pct ? Math.round(baseUzs * (1 - pct / 100)) : baseUzs;
+  el('modalItemTitle').textContent = title;
+  el('modalItemMeta').innerHTML = pct
+    ? `<s style="opacity:0.6">${baseUzs.toLocaleString()} so'm</s> <b>${finalUzs.toLocaleString()} so'm (-${pct}% HYPER2011)</b> • ID: ${state.hyperId}`
+    : `${baseUzs.toLocaleString()} so'm • ID: ${state.hyperId} (${state.mcUsername})`;
+  if (el('modalPromoMsg')) {
+    el('modalPromoMsg').innerHTML = pct
+      ? `<span class="text-emerald">✓ HYPER2011 qo'llandi: narx 20% kamaytirildi!</span>`
+      : `HYPER2011 kodini qo'llab 20% arzonroq oling.`;
+  }
+}
+
+window.openCheckout = (kind, itemId, customAmount = null) => {
+  if (kind === 'custom_coins') {
+    state.selectedCheckout = { kind, itemId: 'custom', coins: Number(customAmount || 1500) };
+  } else {
+    const item =
+      kind === 'pro'
+        ? state.catalog.pro.find((p) => p.id === itemId)
+        : kind === 'cosmetic'
+          ? (state.catalog.cosmetics || []).find((x) => x.id === itemId)
+          : state.catalog.coins.find((c) => c.id === itemId);
+    if (!item) return;
+    state.selectedCheckout = { kind, itemId, item };
+  }
+
+  refreshCheckoutSummary();
+  el('checkoutStepForm')?.classList.remove('hidden');
+  el('checkoutStepReceipt')?.classList.add('hidden');
   el('checkoutModal').classList.remove('hidden');
 };
 
+async function loadLiveServerStats() {
+  try {
+    const data = await apiFetch('/api/servers');
+    const box = el('liveServerPreview');
+    if (box && data?.servers?.length) {
+      const onlineCount = data.servers.reduce((s, srv) => s + (srv.status?.players?.online || 0), 0);
+      box.innerHTML = `<span class="pulse-dot"></span><span>Hamkor serverlar tayyor • ${data.servers.length} ta hub (${onlineCount} o'yinchi)</span>`;
+    }
+  } catch {
+    const box = el('liveServerPreview');
+    if (box) box.innerHTML = `<span class="pulse-dot"></span><span>Hamkor serverlar Launcherga ulangan</span>`;
+  }
+}
+
 async function init() {
+  runPreloader();
+  initBackgroundCanvas();
+  initScrollReveal();
+
   const params = new URLSearchParams(window.location.search);
-  const initialMc = params.get('mc') || 'HyperPlayer';
+  let savedAcc = null;
+  try {
+    savedAcc = JSON.parse(localStorage.getItem('hyper_portal_account') || 'null');
+  } catch (_) {}
+  const initialUid = params.get('uid') || savedAcc?.hyperId || 'HY-100001';
+  const initialMc = params.get('mc') || savedAcc?.mcUsername || 'HyperPlayer';
+  const buyParam = params.get('buy');
 
   state.catalog = await apiFetch('/api/catalog');
   renderCatalog();
-  await loadPlayer(initialMc);
+  updateCustomCoinCalc();
+  await loadPlayer(initialUid, initialMc);
+  loadLiveServerStats();
 
-  el('loadPlayerBtn').addEventListener('click', () => loadPlayer());
+  if (buyParam && buyParam.includes(':')) {
+    const [bKind, bId] = buyParam.split(':');
+    window.openCheckout(bKind, bId);
+  }
 
-  el('linkManualBtn').addEventListener('click', async () => {
-    try {
-      const tgUsername = el('tgUsernameInput').value.trim();
-      const firstName = el('tgFirstNameInput').value.trim();
+  el('customCoinSlider')?.addEventListener('input', updateCustomCoinCalc);
+  el('customCoinBuyBtn')?.addEventListener('click', () => {
+    const amt = Number(el('customCoinSlider').value || 1500);
+    window.openCheckout('custom_coins', 'custom', amt);
+  });
+
+  document.querySelectorAll('.nick-chip').forEach((btn) => {
+    btn.addEventListener('click', () => loadPlayer(btn.dataset.uid, btn.dataset.nick));
+  });
+
+  // Articraft-style Profile Dropdown & Cabinet & Switch Account
+  const triggerBtn = el('profileTriggerBtn');
+  const dropdown = el('profileDropdown');
+  triggerBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown?.classList.toggle('hidden');
+  });
+  document.addEventListener('click', () => dropdown?.classList.add('hidden'));
+
+  el('openCabinetBtn')?.addEventListener('click', () => {
+    dropdown?.classList.add('hidden');
+    el('cabinetModal')?.classList.remove('hidden');
+  });
+  el('closeCabinetBtn')?.addEventListener('click', () => el('cabinetModal')?.classList.add('hidden'));
+  el('cabCopyIdBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(state.hyperId);
+    showToast(`ID nusxalandi: ${state.hyperId}`);
+  });
+  el('bannerCopyIdBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(state.hyperId);
+    showToast(`ID nusxalandi: ${state.hyperId}`);
+  });
+
+  el('openSwitchAccountBtn')?.addEventListener('click', () => {
+    dropdown?.classList.add('hidden');
+    el('switchHyperIdInput').value = '';
+    el('switchMcInput').value = '';
+    el('switchTgInput').value = '';
+    el('switchAccountModal')?.classList.remove('hidden');
+  });
+  el('navLoginBtn')?.addEventListener('click', () => {
+    el('switchAccountModal')?.classList.remove('hidden');
+  });
+  el('closeSwitchBtn')?.addEventListener('click', () => el('switchAccountModal')?.classList.add('hidden'));
+
+  el('confirmSwitchBtn')?.addEventListener('click', async () => {
+    const newId = el('switchHyperIdInput').value.trim();
+    const newMc = el('switchMcInput').value.trim() || 'HyperPlayer';
+    const newTg = el('switchTgInput').value.trim();
+    if (!newId && !newMc) return showToast('Hyper ID yoki Minecraft nik kiriting!');
+    await loadPlayer(newId || newMc, newMc);
+    if (newTg) {
       const res = await apiFetch('/api/telegram/link-manual', {
         method: 'POST',
-        body: JSON.stringify({
-          mcUsername: el('mcUsernameInput').value.trim() || state.mcUsername,
-          tgUsername,
-          firstName
-        })
+        body: JSON.stringify({ hyperId: state.hyperId, mcUsername: state.mcUsername, tgUsername: newTg })
       });
       state.user = res.user;
       renderPlayerState();
-      showToast(`Telegram @${res.user.telegram.username} ulandi!`);
-    } catch (err) {
-      showToast(err.message);
     }
+    el('profileMenuWrap')?.classList.remove('hidden');
+    el('navLoginBtn')?.classList.add('hidden');
+    el('switchAccountModal')?.classList.add('hidden');
+    showToast(`${state.mcUsername} (${state.hyperId}) akkountiga kirildi!`);
   });
 
-  el('requestCodeBtn').addEventListener('click', async () => {
-    try {
-      const mc = el('mcUsernameInput').value.trim() || state.mcUsername;
-      const res = await apiFetch('/api/telegram/request-code', {
-        method: 'POST',
-        body: JSON.stringify({ mcUsername: mc })
-      });
-      el('botLinkCode').textContent = res.code;
-      el('botDeepLink').href = res.deepLink;
-      el('botCodeBox').classList.remove('hidden');
-      showToast(`Kod yaratildi: ${res.code}`);
-      if (state.pollTimer) clearInterval(state.pollTimer);
-      state.pollTimer = setInterval(() => loadPlayer(mc), 3000);
-    } catch (err) {
-      showToast(err.message);
-    }
+  el('logoutBtn')?.addEventListener('click', () => {
+    dropdown?.classList.add('hidden');
+    try { localStorage.removeItem('hyper_portal_account'); } catch (_) {}
+    el('profileMenuWrap')?.classList.add('hidden');
+    el('navLoginBtn')?.classList.remove('hidden');
+    showToast('Akkountdan chiqildi');
   });
 
-  el('unlinkTgBtn').addEventListener('click', async () => {
-    const res = await apiFetch('/api/telegram/unlink', {
-      method: 'POST',
-      body: JSON.stringify({ mcUsername: state.mcUsername })
+  // Donate Category Filter Tabs
+  document.querySelectorAll('#donateTabs .dtab').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      document.querySelectorAll('#donateTabs .dtab').forEach((b) => b.classList.remove('active'));
+      tabBtn.classList.add('active');
+      const t = tabBtn.dataset.tab;
+      el('donateProWrap')?.classList.toggle('hidden', t !== 'all' && t !== 'pro');
+      el('donateCoinsWrap')?.classList.toggle('hidden', t !== 'all' && t !== 'coins');
+      el('donateCosmeticsWrap')?.classList.toggle('hidden', t !== 'all' && t !== 'cosmetics');
     });
-    state.user = res.user;
-    renderPlayerState();
-    showToast('Telegram akkount uzildi');
   });
 
-  el('promoBtn').addEventListener('click', async () => {
+  // Gallery Lightbox
+  document.querySelectorAll('.gallery-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const title = card.querySelector('.gallery-info h3')?.textContent || 'Galereya';
+      const desc = card.querySelector('.gallery-info p')?.textContent || '';
+      const previewHtml = card.querySelector('.gallery-preview')?.outerHTML || '';
+      el('lightboxTitle').textContent = title;
+      el('lightboxDesc').textContent = desc;
+      el('lightboxPreview').innerHTML = previewHtml;
+      el('lightboxModal').classList.remove('hidden');
+    });
+  });
+  el('closeLightboxBtn')?.addEventListener('click', () => el('lightboxModal').classList.add('hidden'));
+
+  el('loadPlayerBtn')?.addEventListener('click', async () => {
+    await loadPlayer();
+    renderCatalog();
+    updateCustomCoinCalc();
+  });
+
+  async function applyPromoCode(rawCode) {
+    const code = String(rawCode || '').trim();
+    if (!code) return showToast('Promokod kiriting (masalan: HYPER2011)');
     try {
-      const code = el('promoInput').value.trim();
       const res = await apiFetch('/api/promo', {
         method: 'POST',
-        body: JSON.stringify({ mcUsername: state.mcUsername, code })
+        body: JSON.stringify({ hyperId: state.hyperId, mcUsername: state.mcUsername, code })
       });
       state.user = res.user;
       renderPlayerState();
-      el('promoInput').value = '';
+      renderCatalog();
+      updateCustomCoinCalc();
+      refreshCheckoutSummary();
       showToast(`Promokod qo'llandi: ${res.reward.label}`);
     } catch (err) {
       showToast(err.message);
     }
-  });
+  }
+
+  el('promoBtn')?.addEventListener('click', () => applyPromoCode(el('promoInput')?.value));
+  el('modalApplyPromoBtn')?.addEventListener('click', () => applyPromoCode(el('modalPromoInput')?.value));
 
   document.querySelectorAll('.promo-hints code').forEach((c) => {
     c.addEventListener('click', () => {
@@ -249,22 +573,40 @@ async function init() {
       const created = await apiFetch('/api/donate/create', {
         method: 'POST',
         body: JSON.stringify({
+          hyperId: state.hyperId,
           mcUsername: state.mcUsername,
           kind: state.selectedCheckout.kind,
           itemId: state.selectedCheckout.itemId,
+          coins: state.selectedCheckout.coins,
+          promoCode: state.user?.discountPromo?.code || '',
           method: state.paymentMethod
         })
       });
 
-      const confirmed = await apiFetch('/api/donate/confirm', {
-        method: 'POST',
-        body: JSON.stringify({ orderId: created.order.id })
-      });
+      await loadPlayer(state.hyperId, state.mcUsername);
+      renderCatalog();
+      updateCustomCoinCalc();
 
-      state.user = confirmed.user;
-      el('checkoutModal').classList.add('hidden');
-      await loadPlayer(state.mcUsername);
-      showToast(`To'lov muvaffaqiyatli! ${confirmed.order.title} qo'shildi.`);
+      const ord = created.order;
+      const priceText = ord.discountPercent > 0
+        ? `${Number(ord.amountUzs).toLocaleString()} so'm (-${ord.discountPercent}% ${ord.promoCode})`
+        : `${Number(ord.amountUzs).toLocaleString()} so'm`;
+      const receiptText = `Assalomu alaykum! Donat cheki:\nHyper ID: ${state.hyperId}\nNik: ${state.mcUsername}\nMahsulot: ${ord.title}\nSumma: ${priceText}\nBuyurtma: ${ord.id}\nTo'lov: ${state.paymentMethod}`;
+      if (el('recOrderId')) el('recOrderId').textContent = ord.id;
+      if (el('recHyperId')) el('recHyperId').textContent = state.hyperId;
+      if (el('recTitle')) el('recTitle').textContent = `${ord.title} (${priceText})`;
+      if (el('sendReceiptTgBtn')) {
+        el('sendReceiptTgBtn').href = `https://t.me/Muzaffar20112011?text=${encodeURIComponent(receiptText)}`;
+      }
+      if (el('copyReceiptBtn')) {
+        el('copyReceiptBtn').onclick = () => {
+          navigator.clipboard?.writeText(receiptText);
+          showToast('Chek matni nusxalandi! @Muzaffar20112011 ga yuboring.');
+        };
+      }
+      el('checkoutStepForm')?.classList.add('hidden');
+      el('checkoutStepReceipt')?.classList.remove('hidden');
+      showToast(`Buyurtma yaratildi (${ord.id})! Chekni @Muzaffar20112011 ga yuboring.`);
     } catch (err) {
       showToast(err.message);
     }
