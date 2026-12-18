@@ -559,6 +559,13 @@ async function init() {
 
   el('closeModalBtn').addEventListener('click', () => el('checkoutModal').classList.add('hidden'));
 
+  const copyCardHandler = () => {
+    navigator.clipboard?.writeText('9860080129201713');
+    showToast('Karta raqami nusxalandi: 9860 0801 2920 1713 (N.A)');
+  };
+  el('bannerCopyCardBtn')?.addEventListener('click', copyCardHandler);
+  el('modalCopyCardBtn')?.addEventListener('click', copyCardHandler);
+
   document.querySelectorAll('.pm-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.pm-btn').forEach((b) => b.classList.remove('active'));
